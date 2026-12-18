@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moje Trasy Europy – Dziennik Podróży Samochodowych</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    if (typeof L === 'undefined') {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+      document.head.appendChild(s);
+    }
+  </script>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; min-height: 680px; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    #map { height: 100%; width: 100%; z-index: 1; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .wp-marker-big {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; color: white; font-weight: 700; font-size: 15px;
+      border: 2.5px solid white; box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+      transition: transform 0.15s ease;
+    }
+    .wp-marker-big:hover { transform: scale(1.15); }
+    .wp-marker-small {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; color: white; font-weight: 700; font-size: 11px;
+      border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      transition: transform 0.15s ease;
+    }
+    .wp-marker-small:hover { transform: scale(1.2); }
+    .map-crosshair { cursor: crosshair !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 overflow-hidden flex flex-col md:flex-row h-screen">
+
+  <div id="auth-gate" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      <div class="p-5 bg-slate-900 text-white">
+        <div class="text-2xl mb-1">🔐</div>
+        <h2 class="text-base font-bold tracking-tight">Prywatny dostęp do mapy</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Wpisz hasło, aby odblokować trasy i synchronizację z Google Drive.</p>
+      </div>
+      <form id="auth-form" onsubmit="submitAuthLogin(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label for="auth-password-input" class="block font-semibold text-slate-700 mb-1">Hasło dostępu</label>
+          <input type="password" id="auth-password-input" autocomplete="current-password" placeholder="Wpisz hasło..." class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+        </div>
+        <p id="auth-error" class="hidden text-rose-600 font-medium bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          Nieprawidłowe hasło. Spróbuj ponownie.
+        </p>
+        <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+          <input type="checkbox" id="auth-remember" checked class="rounded cursor-pointer" />
+          <span>Zapamiętaj na tym urządzeniu</span>
+        </label>
+        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-sm shadow transition cursor-pointer">
+          🔓 Odblokuj mapę
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <aside id="sidebar" class="w-full md:w-[445px] h-[54vh] md:h-full bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shadow-lg z-20 shrink-0">
+    <div class="px-4 py-3 bg-slate-900 text-white border-b border-slate-800">
+      <div class="flex items-center justify-between gap-2">
+        <h1 id="site-title-display" class="text-lg font-bold tracking-tight truncate">🗺️ Moje Trasy Europy</h1>
+        <button onclick="openHeaderModal()" title="Edytuj tytuł i sygnaturę strony" class="text-slate-400 hover:text-white text-xs p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer shrink-0">✏️</button>
+      </div>
+      <p id="site-subtitle-display" class="text-xs text-slate-400 truncate mt-0.5">Dziennik podróży • foldery lat • wjazdy do krajów</p>
+    </div>
+
+    <div class="px-3 py-2 bg-slate-800 text-white border-b border-slate-700 flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5">
+        <button onclick="lockApp()" title="Zablokuj stronę (wyloguj)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">🔒 Wyloguj</button>
+        <button id="btn-drive-sync" onclick="syncFromDrive(true)" title="Synchronizuj z Dyskiem Google" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">☁️ Sync</button>
+        <button onclick="openVehiclesModal()" title="Zarządzaj pojazdami i średnim spalaniem (l/100 km)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">⛽ Auta</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btn-undo" onclick="undoAction()" disabled title="Cofnij ostatnią zmianę (do 10 kroków)" class="bg-slate-700 hover:bg-slate-600 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">↩️</button>
+        <button id="btn-redo" onclick="redoAction()" disabled title="Przywróć cofniętą zmianę" class="bg-slate-700 hover:bg-slate-600 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">↪️</button>
+      </div>
+    </div>
+
+    <div class="p-2.5 bg-slate-100 border-b border-slate-200 space-y-1.5">
+      <div class="grid grid-cols-4 gap-1.5 text-center">
+        <div class="bg-white p-1.5 rounded-lg border border-slate-200/80 shadow-xs">
+          <div id="stat-routes" class="text-sm font-bold text-slate-800">0</div>
+          <div class="text-[10px] text-slate-500 uppercase tracking-wider">Tras</div>
+        </div>
+        <div class="bg-white p-1.5 rounded-lg border border-slate-200/80 shadow-xs">
+          <div id="stat-km" class="text-sm font-bold text-emerald-600">0</div>
+          <div class="text-[10px] text-slate-500 uppercase tracking-wider">km</div>
+        </div>
+        <div class="bg-white p-1.5 rounded-lg border border-slate-200/80 shadow-xs">
+          <div id="stat-stops" class="text-sm font-bold text-indigo-600">0</div>
+          <div class="text-[10px] text-slate-500 uppercase tracking-wider">Punktów</div>
+        </div>
+        <div class="bg-white p-1.5 rounded-lg border border-slate-200/80 shadow-xs cursor-pointer hover:bg-amber-50 transition" onclick="toggleCountriesModal()" title="Kliknij, aby zobaczyć szczegóły wjazdów do krajów">
+          <div id="stat-entries" class="text-sm font-bold text-amber-600">0</div>
+          <div class="text-[10px] text-slate-500 uppercase tracking-wider">Wjazdy 🌍</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5 text-center">
+        <div onclick="openCostsModal('fuel')" title="Kliknij, aby zobaczyć rozbicie kosztów paliwa" class="bg-white hover:bg-sky-50 transition p-1.5 rounded-lg border border-slate-200/80 shadow-xs cursor-pointer">
+          <div id="stat-fuel-cost" class="text-xs font-bold text-sky-700">0 zł</div>
+          <div class="text-[9px] text-slate-500 uppercase tracking-wider">Paliwo (PLN) ▸</div>
+        </div>
+        <div onclick="openCostsModal('hotel')" title="Kliknij, aby zobaczyć rozbicie kosztów noclegów" class="bg-white hover:bg-violet-50 transition p-1.5 rounded-lg border border-slate-200/80 shadow-xs cursor-pointer">
+          <div id="stat-hotel-cost" class="text-xs font-bold text-violet-700">0 zł</div>
+          <div class="text-[9px] text-slate-500 uppercase tracking-wider">Noclegi (PLN) ▸</div>
+        </div>
+        <div onclick="openCostsModal('total')" title="Kliknij, aby zobaczyć łączne rozbicie kosztów" class="bg-white hover:bg-emerald-50 transition p-1.5 rounded-lg border border-emerald-200 bg-emerald-50/40 shadow-xs cursor-pointer">
+          <div id="stat-total-cost" class="text-xs font-bold text-emerald-700">0 zł</div>
+          <div class="text-[9px] text-slate-600 uppercase tracking-wider">Łącznie (PLN) ▸</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-3 py-2 bg-white border-b border-slate-200">
+      <button onclick="openNewRouteEditor()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-lg shadow transition flex items-center justify-center gap-1.5 cursor-pointer">
+        <span>+</span> Dodaj nową trasę
+      </button>
+    </div>
+
+    <div id="view-list" class="flex-1 flex flex-col overflow-hidden">
+      <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Foldery</span>
+        <div class="flex items-center gap-2">
+          <button onclick="openNewFolderModal()" class="text-[11px] px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded font-semibold transition cursor-pointer">+ Nowy folder</button>
+          <span class="text-slate-300">|</span>
+          <button onclick="toggleAllFolders(true)" class="text-[11px] text-indigo-600 hover:underline cursor-pointer">Pokaż</button>
+          <button onclick="toggleAllFolders(false)" class="text-[11px] text-slate-500 hover:underline cursor-pointer">Ukryj</button>
+        </div>
+      </div>
+
+      <div id="routes-list" class="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar"></div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex gap-2">
+          <button onclick="exportData()" class="px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md font-medium text-slate-700 transition cursor-pointer">⬇️ Eksportuj JSON</button>
+          <label class="px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md font-medium text-slate-700 transition cursor-pointer">
+            ⬆️ Importuj JSON
+            <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)" />
+          </label>
+        </div>
+        <button onclick="clearAllData()" class="text-slate-400 hover:text-rose-600 transition cursor-pointer" title="Wyczyść wszystkie trasy i przywróć domyślne foldery">Wyczyść dane</button>
+      </div>
+    </div>
+
+    <div id="view-editor" class="hidden flex-1 flex flex-col overflow-hidden bg-white">
+      <div class="px-4 py-2.5 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
+        <span id="editor-title" class="text-xs font-bold uppercase tracking-wider text-indigo-800">Edycja trasy</span>
+        <button onclick="cancelEditor()" class="text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer">✕ Anuluj</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nazwa wyprawy</label>
+            <input type="text" id="edit-name" placeholder="np. Chorwacja - Lipiec" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Folder</label>
+              <select id="edit-folder" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Pojazd</label>
+              <select id="edit-vehicle" class="w-full px-2.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Śr. cena paliwa (PLN / l)</label>
+              <input type="number" id="edit-fuel-price" step="0.01" min="0" placeholder="np. 6.45" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kolor warstwy</label>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <div id="color-presets" class="flex gap-1"></div>
+                <input type="color" id="edit-color" value="#e11d48" class="w-7 h-7 rounded cursor-pointer border border-slate-300" title="Własny kolor" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700">Dodaj punkt na trasie</label>
+            <button type="button" id="btn-map-pick" onclick="toggleMapPickMode()" class="text-xs px-2.5 py-1 rounded-md border border-indigo-300 bg-white text-indigo-700 hover:bg-indigo-50 font-medium transition cursor-pointer">📍 Wskaż na mapie</button>
+          </div>
+          <div class="relative">
+            <div class="flex gap-1.5">
+              <input type="text" id="search-city" placeholder="Wpisz miasto, np. Zabrze, Split..." class="flex-1 px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchNominatim();}" />
+              <button type="button" onclick="searchNominatim()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition cursor-pointer">Szukaj</button>
+            </div>
+            <div id="search-results" class="hidden mt-1 bg-white border border-slate-300 rounded-lg shadow-lg max-h-44 overflow-y-auto divide-y divide-slate-100 text-xs z-30"></div>
+          </div>
+          <p id="map-pick-hint" class="hidden text-[11px] text-indigo-700 font-medium bg-indigo-100/80 px-2.5 py-1.5 rounded">Kliknij dowolne miejsce na mapie, aby dodać punkt pośredni.</p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-600">Kolejność punktów (<span id="edit-points-count">0</span>)</span>
+            <span class="text-[11px] text-slate-400">Trasa wyznacza się automatycznie po drogach</span>
+          </div>
+          <div id="edit-waypoints-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span id="routing-status" class="text-xs text-slate-500 truncate"></span>
+        <button onclick="saveRoute()" id="btn-save-route" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow transition cursor-pointer shrink-0">💾 Zapisz trasę</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 relative h-[46vh] md:h-full">
+    <div id="map"></div>
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-lg shadow-xl border border-slate-700"></div>
+  </main>
+
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-rose-600 text-white flex items-center justify-between">
+        <h3 id="confirm-modal-title" class="font-bold text-sm">⚠️ Potwierdź usunięcie</h3>
+        <button type="button" onclick="resolveConfirmModal(false)" class="text-rose-100 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 text-xs text-slate-700 leading-relaxed" id="confirm-modal-message">Czy na pewno chcesz usunąć ten element?</div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 text-xs">
+        <button type="button" onclick="resolveConfirmModal(false)" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg font-medium text-slate-700 cursor-pointer">Anuluj</button>
+        <button type="button" id="confirm-modal-ok" onclick="resolveConfirmModal(true)" class="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-semibold cursor-pointer">🗑️ Usuń</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="vehicle-reassign-modal" class="hidden fixed inset-0 bg-slate-900/65 z-[65] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-amber-600 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">⚠️ Nie można usunąć przypisanego pojazdu</h3>
+        <button type="button" onclick="closeVehicleReassignModal()" class="text-amber-100 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs text-slate-700">
+        <p id="vehicle-reassign-desc"></p>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Zamień pojazd na trasach na:</label>
+          <select id="vehicle-reassign-select" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <div class="font-semibold text-slate-700">Lub dodaj nowy pojazd i przypisz go:</div>
+          <div class="flex gap-2">
+            <input type="text" id="reassign-new-veh-name" placeholder="Nazwa pojazdu" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
+            <input type="number" id="reassign-new-veh-fuel" step="0.1" min="0" placeholder="l/100" class="w-20 px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-right" />
+            <button type="button" onclick="addVehicleFromReassign()" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold cursor-pointer shrink-0">+ Dodaj</button>
+          </div>
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 text-xs">
+        <button type="button" onclick="closeVehicleReassignModal()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-medium text-slate-700 cursor-pointer">Anuluj</button>
+        <button type="button" id="btn-confirm-reassign" onclick="confirmReassignAndDeleteVehicle()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold cursor-pointer">🔄 Zamień i usuń pojazd</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="header-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">✏️ Edytuj nagłówek strony</h3>
+        <button onclick="closeHeaderModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Tytuł strony</label>
+          <input type="text" id="input-site-title" placeholder="np. 🗺️ Moje Trasy Europy" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Sygnatura / podpis pod tytułem</label>
+          <input type="text" id="input-site-subtitle" placeholder="np. Dziennik podróży samochodowych" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeHeaderModal()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Anuluj</button>
+        <button onclick="saveHeaderModal()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">💾 Zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="folder-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-indigo-900 text-white flex items-center justify-between">
+        <h3 id="folder-modal-title" class="font-bold text-sm">📁 Nowy folder</h3>
+        <button onclick="closeFolderModal()" class="text-indigo-200 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Nazwa folderu (np. rok 2027 albo Majówka 2026)</label>
+          <input type="text" id="input-folder-name" placeholder="np. 2027 lub Czerwiec 2026" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveFolderModal();}" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Kolor wyróżnika folderu</label>
+          <div class="flex items-center gap-2">
+            <input type="color" id="input-folder-color" value="#0ea5e9" class="w-10 h-8 rounded cursor-pointer border border-slate-300" />
+            <span class="text-slate-500">Wybierz kolor kropki i akcentu</span>
+          </div>
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeFolderModal()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Anuluj</button>
+        <button onclick="saveFolderModal()" id="btn-save-folder" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">+ Dodaj folder</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="countries-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">🌍 Wjazdy do krajów (aktywne foldery)</h3>
+        <button onclick="toggleCountriesModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-2 max-h-[55vh] overflow-y-auto custom-scrollbar" id="countries-modal-body"></div>
+      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span id="transit-recalc-status" class="text-[11px] text-slate-500"></span>
+        <button onclick="recalculateAllTransitCountries()" id="btn-recalc-transit" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md text-[11px] font-semibold transition cursor-pointer shrink-0">🔄 Przelicz tranzyt na trasach</button>
+      </div>
+      <div class="px-4 py-2.5 bg-slate-100 border-t border-slate-200 text-[11px] text-slate-500">
+        Zasada zliczania: brane są pod uwagę zarówno kraje z punktów postoju, jak i <strong>kraje tranzytowe na przebiegu trasy</strong> (np. Czechy między Zabrzem a Wiedniem). Wielokrotny pobyt w tym samym kraju podczas 1 wyjazdu liczy się jako <strong>1 wjazd</strong>.
+      </div>
+    </div>
+  </div>
+
+  <div id="wp-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-indigo-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">✏️ Edytuj punkt postoju</h3>
+        <button onclick="closeWpModal()" class="text-indigo-200 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Tytuł / Nazwa miejsca (z krajem po przecinku)</label>
+          <input type="text" id="wp-edit-name" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Data</label>
+          <input type="date" id="wp-edit-date" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Typ postoju / Kategoria ikony</label>
+          <select id="wp-edit-category" onchange="onWpCategoryChange()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+            <option value="hotel">🏨 Hotel / Nocleg (duża ikona)</option>
+            <option value="viewpoint">📸 Punkt widokowy (mała ikona)</option>
+            <option value="food">🍽️ Jedzenie / Restauracja (mała ikona)</option>
+            <option value="wc">🚻 WC / Krótki postój (mała ikona)</option>
+            <option value="fuel">⛽ Stacja paliw (mała ikona)</option>
+            <option value="start">🚩 Start / Powrót</option>
+            <option value="goal">⭐ Cel główny (duża ikona)</option>
+            <option value="marker">📍 Znacznik trasy</option>
+          </select>
+        </div>
+        <div id="wp-hotel-fields" class="hidden p-3 bg-violet-50/70 border border-violet-200 rounded-xl space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-violet-900">🏨 Ustawienia noclegu (PLN)</span>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-violet-800 cursor-pointer">
+              <input type="checkbox" id="wp-hotel-enabled" class="rounded cursor-pointer" onchange="toggleWpHotelFields()" />
+              Wlicz koszt noclegu
+            </label>
+          </div>
+          <div id="wp-hotel-inputs" class="space-y-2 hidden">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kwota za 1 dzień noclegu (PLN)</label>
+              <input type="number" id="wp-hotel-rate" step="1" min="0" value="350" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm bg-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Data zameldowania</label>
+                <input type="date" id="wp-hotel-checkin" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Data wymeldowania</label>
+                <input type="date" id="wp-hotel-checkout" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
+              </div>
+            </div>
+            <div class="text-[11px] text-violet-800">
+              Liczba dni do rozliczenia: <strong id="wp-hotel-days-preview">1</strong> • Szacowany koszt: <strong id="wp-hotel-cost-preview">350 zł</strong>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Opis / Notatka</label>
+          <textarea id="wp-edit-note" rows="3" placeholder="Np. nazwa hotelu, wrażenia, rekomendacje..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea>
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeWpModal()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Anuluj</button>
+        <button onclick="saveWpModal()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">💾 Zapisz zmiany</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="costs-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="costs-modal-title" class="font-bold text-sm">💰 Podsumowanie kosztów</h3>
+        <button onclick="closeCostsModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="px-4 pt-3 pb-1 flex gap-1.5 bg-slate-50 border-b border-slate-200 text-[11px]">
+        <button type="button" id="costs-tab-fuel" onclick="openCostsModal('fuel')" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">⛽ Paliwo</button>
+        <button type="button" id="costs-tab-hotel" onclick="openCostsModal('hotel')" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">🏨 Noclegi</button>
+        <button type="button" id="costs-tab-total" onclick="openCostsModal('total')" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">Σ Łącznie</button>
+      </div>
+      <div id="costs-modal-body" class="p-4 space-y-2.5 max-h-[55vh] overflow-y-auto custom-scrollbar text-xs"></div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+        <span class="text-slate-500 font-medium">Suma dla widocznych tras:</span>
+        <span id="costs-modal-sum" class="font-bold text-sm text-emerald-700">0 zł</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="vehicles-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">⛽ Pojazdy – zarządzanie i spalanie (l / 100 km)</h3>
+        <button onclick="closeVehiclesModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div id="vehicles-modal-body" class="space-y-2.5 max-h-[42vh] overflow-y-auto custom-scrollbar"></div>
+        <div class="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2">
+          <div class="font-semibold text-indigo-900">➕ Dodaj nowy pojazd</div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="new-vehicle-name" placeholder="np. Skoda Octavia 2.0 TDI" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
+            <input type="number" id="new-vehicle-fuel" step="0.1" min="0" value="6.5" placeholder="l/100" class="w-20 px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white text-right" />
+            <button type="button" onclick="addVehicleFromModal()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold cursor-pointer shrink-0">Dodaj</button>
+          </div>
+        </div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeVehiclesModal()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Zamknij</button>
+        <button onclick="saveVehiclesModal()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">💾 Zapisz zmiany</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const _memStorage = new Map();
+    const safeStorage = {
+      getItem(k) {
+        try { return window.localStorage.getItem(k); } catch (_) { return _memStorage.has(k) ? _memStorage.get(k) : null; }
+      },
+      setItem(k, v) {
+        const s = String(v);
+        try { window.localStorage.setItem(k, s); } catch (_) { _memStorage.set(k, s); }
+      },
+      removeItem(k) {
+        try { window.localStorage.removeItem(k); } catch (_) { _memStorage.delete(k); }
+      }
+    };
+
+    const CATEGORIES = {
+      hotel:     { label: 'Hotel / Nocleg', icon: '🏨', size: 'big' },
+      goal:      { label: 'Cel główny',     icon: '⭐', size: 'big' },
+      viewpoint: { label: 'Punkt widokowy', icon: '📸', size: 'small' },
+      food:      { label: 'Jedzenie',       icon: '🍽️', size: 'small' },
+      wc:        { label: 'WC / Postój',    icon: '🚻', size: 'small' },
+      fuel:      { label: 'Stacja paliw',   icon: '⛽', size: 'small' },
+      start:     { label: 'Start / Powrót', icon: '🚩', size: 'small' },
+      marker:    { label: 'Znacznik trasy', icon: '📍', size: 'small' }
+    };
+
+    const DEFAULT_FOLDERS = [
+      { id: '2026', name: 'Rok 2026', color: '#059669', visible: true, expanded: true },
+      { id: '2025', name: 'Rok 2025', color: '#e11d48', visible: true, expanded: true },
+      { id: '2024', name: 'Rok 2024', color: '#2563eb', visible: true, expanded: true },
+      { id: '2023', name: 'Rok 2023', color: '#d97706', visible: true, expanded: true }
+    ];
+
+    const DEFAULT_SITE_META = {
+      title: '🗺️ Moje Trasy Europy',
+      subtitle: 'Dziennik podróży • foldery lat • wjazdy do krajów'
+    };
+
+    const VEHICLE_BADGE_STYLES = [
+      { icon: '🚙', badgeBg: 'bg-blue-100 text-blue-800 border-blue-200', color: '#2563eb' },
+      { icon: '🚗', badgeBg: 'bg-orange-100 text-orange-800 border-orange-200', color: '#ea580c' },
+      { icon: '🚘', badgeBg: 'bg-purple-100 text-purple-800 border-purple-200', color: '#7c3aed' },
+      { icon: '🚐', badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-200', color: '#059669' },
+      { icon: '🏎️', badgeBg: 'bg-rose-100 text-rose-800 border-rose-200', color: '#e11d48' },
+      { icon: '🚕', badgeBg: 'bg-amber-100 text-amber-800 border-amber-200', color: '#d97706' }
+    ];
+
+    const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    });
+    const googleMapsLayer = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=pl&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['0', '1', '2', '3'],
+      attribution: '&copy; Google Maps'
+    });
+    const satelliteLayer = L.tileLayer('https://mt{s}.google.com/vt/lyrs=s,h&hl=pl&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['0', '1', '2', '3'],
+      attribution: '&copy; Google Satellite'
+    });
+
+    const map = L.map('map', {
+      center: [50.3, 18.8],
+      zoom: 5,
+      layers: [osmLayer]
+    });
+
+    L.control.layers({
+      "OpenStreetMap": osmLayer,
+      "Google Maps": googleMapsLayer,
+      "Mapa satelitarna": satelliteLayer
+    }, null, { position: 'topright' }).addTo(map);
+
+    const STORAGE_KEY = 'moje_trasy_europy_v5';
+    const FOLDERS_KEY = 'moje_trasy_foldery_v5';
+    const META_KEY = 'moje_trasy_meta_v5';
+    const EXPANDED_ROUTES_KEY = 'moje_trasy_expanded_v1';
+    const VEHICLES_LIST_KEY = 'moje_trasy_vehicles_list_v1';
+    const VEHICLE_FUEL_KEY = 'moje_trasy_vehicle_fuel_v1';
+    const PRESET_COLORS = ['#e11d48', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#4f46e5'];
+    const MAX_HISTORY = 10;
+
+    let VEHICLES = {};
+    let routes = [];
+    let folders = [];
+    let expandedRoutes = {};
+    let siteMeta = { ...DEFAULT_SITE_META };
+    let mapLayers = {};
+    let editingRouteId = null;
+    let editingFolderId = null;
+    let openFolderMenuId = null;
+    let draftWaypoints = [];
+    let mapPickMode = false;
+    let activeWpEdit = null;
+    let _reassignTargetVehicleId = null;
+    let _undoStack = [];
+    let _redoStack = [];
+    let _isApplyingHistory = false;
+
+    function cloneSnapshot() {
+      return {
+        meta: JSON.parse(JSON.stringify(siteMeta)),
+        folders: JSON.parse(JSON.stringify(folders)),
+        routes: JSON.parse(JSON.stringify(routes)),
+        vehicles: JSON.parse(JSON.stringify(VEHICLES))
+      };
+    }
+
+    function updateHistoryButtons() {
+      const undoBtn = document.getElementById('btn-undo');
+      const redoBtn = document.getElementById('btn-redo');
+      if (undoBtn) {
+        undoBtn.disabled = _undoStack.length === 0;
+        undoBtn.title = _undoStack.length > 0 ? `Cofnij ostatnią zmianę (${_undoStack.length}/${MAX_HISTORY})` : 'Brak zmian do cofnięcia';
+      }
+      if (redoBtn) {
+        redoBtn.disabled = _redoStack.length === 0;
+        redoBtn.title = _redoStack.length > 0 ? `Przywróć cofniętą zmianę (${_redoStack.length})` : 'Brak zmian do przywrócenia';
+      }
+    }
+
+    function pushHistorySnapshot() {
+      if (_isApplyingHistory) return;
+      _undoStack.push(cloneSnapshot());
+      if (_undoStack.length > MAX_HISTORY) _undoStack.shift();
+      _redoStack = [];
+      updateHistoryButtons();
+    }
+
+    async function applyHistorySnapshot(snap) {
+      if (!snap) return;
+      _isApplyingHistory = true;
+      siteMeta = JSON.parse(JSON.stringify(snap.meta || DEFAULT_SITE_META));
+      folders = JSON.parse(JSON.stringify(snap.folders || DEFAULT_FOLDERS));
+      VEHICLES = JSON.parse(JSON.stringify(snap.vehicles || {}));
+      routes = JSON.parse(JSON.stringify(snap.routes || [])).map(normalizeRoute);
+      applySiteMeta();
+      saveToStorage();
+      await renderAll();
+      _isApplyingHistory = false;
+      updateHistoryButtons();
+    }
+
+    async function undoAction() {
+      if (_undoStack.length === 0) return;
+      const current = cloneSnapshot();
+      const prev = _undoStack.pop();
+      _redoStack.push(current);
+      if (_redoStack.length > MAX_HISTORY) _redoStack.shift();
+      await applyHistorySnapshot(prev);
+      showToast('Cofnięto ostatnią zmianę.');
+    }
+
+    async function redoAction() {
+      if (_redoStack.length === 0) return;
+      const current = cloneSnapshot();
+      const next = _redoStack.pop();
+      _undoStack.push(current);
+      if (_undoStack.length > MAX_HISTORY) _undoStack.shift();
+      await applyHistorySnapshot(next);
+      showToast('Przywrócono cofniętą zmianę.');
+    }
+
+    function getVehicleOrFallback(id) {
+      if (id && VEHICLES[id]) return VEHICLES[id];
+      return {
+        id: id || '',
+        name: id ? 'Nieprzypisany pojazd' : 'Brak pojazdu',
+        color: '#64748b',
+        icon: '🚗',
+        fuelConsumption: 0,
+        badgeBg: 'bg-slate-100 text-slate-600 border-slate-200'
+      };
+    }
+
+    function formatVehicleIdFromName(name) {
+      const slug = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      return (slug || 'veh') + '_' + Date.now().toString(36).slice(-4);
+    }
+
+    function createVehicleObject(id, name, fuelConsumption, idx = 0) {
+      const style = VEHICLE_BADGE_STYLES[idx % VEHICLE_BADGE_STYLES.length];
+      return {
+        id,
+        name: String(name || 'Pojazd').trim(),
+        color: style.color,
+        icon: style.icon,
+        fuelConsumption: (typeof fuelConsumption === 'number' && !isNaN(fuelConsumption) && fuelConsumption >= 0) ? fuelConsumption : 0,
+        badgeBg: style.badgeBg
+      };
+    }
+
+    function normalizeVehiclesData(rawVehicles) {
+      const result = {};
+      if (!rawVehicles || typeof rawVehicles !== 'object') return result;
+      let idx = 0;
+      Object.entries(rawVehicles).forEach(([k, v]) => {
+        if (v && typeof v === 'object' && v.name) {
+          result[k] = {
+            id: v.id || k,
+            name: String(v.name),
+            color: v.color || VEHICLE_BADGE_STYLES[idx % VEHICLE_BADGE_STYLES.length].color,
+            icon: v.icon || VEHICLE_BADGE_STYLES[idx % VEHICLE_BADGE_STYLES.length].icon,
+            fuelConsumption: (typeof v.fuelConsumption === 'number' && !isNaN(v.fuelConsumption) && v.fuelConsumption >= 0) ? v.fuelConsumption : 0,
+            badgeBg: v.badgeBg || VEHICLE_BADGE_STYLES[idx % VEHICLE_BADGE_STYLES.length].badgeBg
+          };
+          idx++;
+        } else if (typeof v === 'number' && !isNaN(v)) {
+          const pretty = k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+          result[k] = createVehicleObject(k, pretty, v, idx++);
+        }
+      });
+      return result;
+    }
+
+    function ensureVehiclesFromRoutes() {
+      let idx = Object.keys(VEHICLES).length;
+      routes.forEach(r => {
+        if (r.vehicle && !VEHICLES[r.vehicle]) {
+          const pretty = String(r.vehicle).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+          VEHICLES[r.vehicle] = createVehicleObject(r.vehicle, pretty, 6.5, idx++);
+        }
+      });
+    }
+
+    function loadState() {
+      try {
+        const metaRaw = safeStorage.getItem(META_KEY);
+        if (metaRaw) siteMeta = { ...DEFAULT_SITE_META, ...JSON.parse(metaRaw) };
+
+        const fRaw = safeStorage.getItem(FOLDERS_KEY);
+        folders = fRaw ? JSON.parse(fRaw) : JSON.parse(JSON.stringify(DEFAULT_FOLDERS));
+
+        const vListRaw = safeStorage.getItem(VEHICLES_LIST_KEY);
+        if (vListRaw) {
+          VEHICLES = normalizeVehiclesData(JSON.parse(vListRaw));
+        } else {
+          const vFuelRaw = safeStorage.getItem(VEHICLE_FUEL_KEY);
+          if (vFuelRaw) VEHICLES = normalizeVehiclesData(JSON.parse(vFuelRaw));
+          else VEHICLES = {};
+        }
+
+        const rRaw = safeStorage.getItem(STORAGE_KEY);
+        routes = rRaw ? JSON.parse(rRaw).map(normalizeRoute) : [];
+        ensureVehiclesFromRoutes();
+
+        const expRaw = safeStorage.getItem(EXPANDED_ROUTES_KEY);
+        expandedRoutes = expRaw ? JSON.parse(expRaw) : {};
+      } catch (_) {
+        routes = [];
+        folders = JSON.parse(JSON.stringify(DEFAULT_FOLDERS));
+        VEHICLES = {};
+      }
+      applySiteMeta();
+      updateHistoryButtons();
+    }
+
+    function normalizeRoute(r) {
+      let folderId = r.folderId || (r.year ? String(r.year) : (folders[0]?.id || '2026'));
+      if (!folders.some(f => f.id === folderId)) folderId = folders[0]?.id || '2026';
+      const waypoints = (r.waypoints || []).map(w => {
+        const cat = w.category || (w.type === 'Nocleg' ? 'hotel' : w.type === 'Cel główny' ? 'goal' : (w.type === 'Start' || w.type === 'Powrót') ? 'start' : 'viewpoint');
+        return {
+          ...w,
+          category: cat,
+          hotelCostEnabled: cat === 'hotel' ? (typeof w.hotelCostEnabled === 'boolean' ? w.hotelCostEnabled : true) : false,
+          hotelRate: typeof w.hotelRate === 'number' && !isNaN(w.hotelRate) ? w.hotelRate : 350,
+          hotelCheckIn: w.hotelCheckIn || w.date || '',
+          hotelCheckOut: w.hotelCheckOut || ''
+        };
+      });
+      return {
+        ...r,
+        folderId,
+        vehicle: r.vehicle || Object.keys(VEHICLES)[0] || '',
+        fuelPricePln: typeof r.fuelPricePln === 'number' && !isNaN(r.fuelPricePln) ? r.fuelPricePln : 0,
+        visible: r.visible !== false,
+        transitCountries: Array.isArray(r.transitCountries) ? r.transitCountries : [],
+        waypoints
+      };
+    }
+
+    function saveToStorage() {
+      safeStorage.setItem(STORAGE_KEY, JSON.stringify(routes));
+      safeStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+      safeStorage.setItem(META_KEY, JSON.stringify(siteMeta));
+      safeStorage.setItem(EXPANDED_ROUTES_KEY, JSON.stringify(expandedRoutes));
+      safeStorage.setItem(VEHICLES_LIST_KEY, JSON.stringify(VEHICLES));
+      const fuelMap = {};
+      Object.keys(VEHICLES).forEach(k => { fuelMap[k] = VEHICLES[k].fuelConsumption; });
+      safeStorage.setItem(VEHICLE_FUEL_KEY, JSON.stringify(fuelMap));
+    }
+
+    function applySiteMeta() {
+      document.getElementById('site-title-display').textContent = siteMeta.title;
+      document.getElementById('site-subtitle-display').textContent = siteMeta.subtitle;
+      document.title = siteMeta.title.replace(/^[^\w\sÀ-ž]+\s*/, '') + ' – Dziennik Podróży';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('[data-folder-menu-wrap]')) {
+        if (openFolderMenuId !== null) {
+          openFolderMenuId = null;
+          renderAll();
+        }
+      }
+    });
+
+    function openHeaderModal() {
+      document.getElementById('input-site-title').value = siteMeta.title;
+      document.getElementById('input-site-subtitle').value = siteMeta.subtitle;
+      document.getElementById('header-modal').classList.remove('hidden');
+    }
+
+    function closeHeaderModal() {
+      document.getElementById('header-modal').classList.add('hidden');
+    }
+
+    function saveHeaderModal() {
+      const t = document.getElementById('input-site-title').value.trim();
+      const s = document.getElementById('input-site-subtitle').value.trim();
+      pushHistorySnapshot();
+      siteMeta.title = t || DEFAULT_SITE_META.title;
+      siteMeta.subtitle = s;
+      applySiteMeta();
+      saveToStorage();
+      closeHeaderModal();
+      showToast('Zaktualizowano tytuł i sygnaturę strony!');
+    }
+
+    function toggleFolderMenu(id, event) {
+      if (event) event.stopPropagation();
+      openFolderMenuId = (openFolderMenuId === id) ? null : id;
+      renderAll();
+    }
+
+    function openNewFolderModal() {
+      editingFolderId = null;
+      openFolderMenuId = null;
+      document.getElementById('folder-modal-title').textContent = '📁 Nowy folder';
+      document.getElementById('btn-save-folder').textContent = '+ Dodaj folder';
+      document.getElementById('input-folder-name').value = '';
+      document.getElementById('input-folder-color').value = PRESET_COLORS[folders.length % PRESET_COLORS.length];
+      document.getElementById('folder-modal').classList.remove('hidden');
+    }
+
+    function openEditFolderModal(id) {
+      const folder = folders.find(f => f.id === id);
+      if (!folder) return;
+      editingFolderId = id;
+      openFolderMenuId = null;
+      document.getElementById('folder-modal-title').textContent = '✏️ Edytuj folder';
+      document.getElementById('btn-save-folder').textContent = '💾 Zapisz zmiany';
+      document.getElementById('input-folder-name').value = folder.name;
+      document.getElementById('input-folder-color').value = folder.color || '#0ea5e9';
+      document.getElementById('folder-modal').classList.remove('hidden');
+    }
+
+    function closeFolderModal() {
+      editingFolderId = null;
+      document.getElementById('folder-modal').classList.add('hidden');
+    }
+
+    function saveFolderModal() {
+      const name = document.getElementById('input-folder-name').value.trim();
+      const color = document.getElementById('input-folder-color').value;
+      if (!name) {
+        alert('Podaj nazwę folderu.');
+        return;
+      }
+      pushHistorySnapshot();
+      if (editingFolderId) {
+        const folder = folders.find(f => f.id === editingFolderId);
+        if (folder) {
+          folder.name = name;
+          folder.color = color;
+          showToast(`Zaktualizowano folder: ${name}`);
+        }
+      } else {
+        folders.unshift({ id: 'folder-' + Date.now(), name, color, visible: true, expanded: true });
+        showToast(`Dodano folder: ${name}`);
+      }
+      saveToStorage();
+      closeFolderModal();
+      renderAll();
+    }
+
+    function moveFolder(id, direction) {
+      openFolderMenuId = null;
+      const idx = folders.findIndex(f => f.id === id);
+      if (idx === -1) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= folders.length) return;
+      pushHistorySnapshot();
+      [folders[idx], folders[targetIdx]] = [folders[targetIdx], folders[idx]];
+      saveToStorage();
+      renderAll();
+      showToast(direction < 0 ? 'Przeniesiono folder wyżej.' : 'Przeniesiono folder niżej.');
+    }
+
+    async function deleteFolder(id) {
+      openFolderMenuId = null;
+      const folder = folders.find(f => f.id === id);
+      if (!folder) return;
+      const count = routes.filter(r => r.folderId === id).length;
+      const msg = count > 0
+        ? `Folder „${folder.name}” zawiera ${count} tras(y). Usunięcie folderu usunie również te trasy. Kontynuować?`
+        : `Czy na pewno usunąć pusty folder „${folder.name}”?`;
+      const ok = await askConfirm(msg, '🗑️ Usuwanie folderu');
+      if (!ok) return;
+      pushHistorySnapshot();
+      routes = routes.filter(r => r.folderId !== id);
+      folders = folders.filter(f => f.id !== id);
+      saveToStorage();
+      await renderAll();
+      showToast('Folder został usunięty.');
+    }
+
+    function toggleFolderVisibility(id) {
+      const f = folders.find(x => x.id === id);
+      if (f) {
+        f.visible = !f.visible;
+        saveToStorage();
+        renderAll();
+      }
+    }
+
+    function toggleFolderExpand(id) {
+      const f = folders.find(x => x.id === id);
+      if (f) {
+        f.expanded = !f.expanded;
+        saveToStorage();
+        renderAll();
+      }
+    }
+
+    function toggleAllFolders(state) {
+      folders.forEach(f => { f.visible = state; });
+      saveToStorage();
+      renderAll();
+    }
+
+    function isFolderVisible(folderId) {
+      const f = folders.find(x => x.id === folderId);
+      return f ? f.visible !== false : true;
+    }
+
+    function extractCountry(name) {
+      if (!name) return null;
+      const parts = name.split(',');
+      const last = parts[parts.length - 1].trim();
+      if (!last || last.length < 3 || /^\d/.test(last)) return null;
+      return last;
+    }
+
+    function getUniqueCountriesForRoute(route) {
+      const set = new Set();
+      (route.waypoints || []).forEach(wp => {
+        const c = wp.country || extractCountry(wp.name);
+        if (c) set.add(c);
+      });
+      (route.transitCountries || []).forEach(c => {
+        if (c) set.add(c);
+      });
+      return Array.from(set);
+    }
+
+    function calculateCountryEntries(activeRoutes) {
+      const counts = {};
+      activeRoutes.forEach(route => {
+        getUniqueCountriesForRoute(route).forEach(c => {
+          counts[c] = (counts[c] || 0) + 1;
+        });
+      });
+      return { counts, totalEntries: Object.values(counts).reduce((a, b) => a + b, 0) };
+    }
+
+    function sampleRoutePoints(coords, distanceKm) {
+      if (!coords || coords.length < 2) return [];
+      const targetStepKm = distanceKm > 1200 ? 110 : (distanceKm > 400 ? 65 : 40);
+      const samples = [];
+      let accKm = 0;
+      for (let i = 1; i < coords.length; i++) {
+        const prev = { lat: coords[i - 1][0], lng: coords[i - 1][1] };
+        const curr = { lat: coords[i][0], lng: coords[i][1] };
+        accKm += haversineKm(prev, curr);
+        if (accKm >= targetStepKm) {
+          samples.push(curr);
+          accKm = 0;
+        }
+      }
+      const maxSamples = 14;
+      if (samples.length > maxSamples) {
+        const reduced = [];
+        const step = samples.length / maxSamples;
+        for (let i = 0; i < maxSamples; i++) reduced.push(samples[Math.floor(i * step)]);
+        return reduced;
+      }
+      return samples;
+    }
+
+    async function detectTransitCountries(coords, distanceKm, onProgress) {
+      const samples = sampleRoutePoints(coords, distanceKm);
+      const found = new Set();
+      for (let i = 0; i < samples.length; i++) {
+        const pt = samples[i];
+        if (onProgress) onProgress(i + 1, samples.length);
+        try {
+          const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&accept-language=pl&lat=${pt.lat.toFixed(4)}&lon=${pt.lng.toFixed(4)}`);
+          if (resp.ok) {
+            const data = await resp.json();
+            const country = data?.address?.country;
+            if (country) found.add(country.trim());
+          }
+        } catch (_) {}
+        if (i < samples.length - 1) await new Promise(r => setTimeout(r, 250));
+      }
+      return Array.from(found);
+    }
+
+    async function recalculateAllTransitCountries() {
+      const btn = document.getElementById('btn-recalc-transit');
+      const status = document.getElementById('transit-recalc-status');
+      btn.disabled = true;
+      pushHistorySnapshot();
+      for (let i = 0; i < routes.length; i++) {
+        const r = routes[i];
+        if (!r.geometry || r.geometry.length < 2) continue;
+        status.textContent = `Analizuję trasę ${i + 1}/${routes.length}...`;
+        r.transitCountries = await detectTransitCountries(r.geometry, r.distanceKm || 0);
+      }
+      saveToStorage();
+      await renderAll();
+      renderCountriesModalBody();
+      status.textContent = 'Zaktualizowano wszystkie trasy!';
+      btn.disabled = false;
+      setTimeout(() => { status.textContent = ''; }, 3000);
+    }
+
+    function renderCountriesModalBody() {
+      const activeRoutes = routes.filter(r => isFolderVisible(r.folderId) && r.visible);
+      const { counts } = calculateCountryEntries(activeRoutes);
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      const body = document.getElementById('countries-modal-body');
+      if (entries.length === 0) {
+        body.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Brak widocznych tras do zliczenia.</div>`;
+      } else {
+        body.innerHTML = entries.map(([country, count]) => `
+          <div class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-lg border border-slate-200 text-sm">
+            <span class="font-medium text-slate-800">${escapeHtml(country)}</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">${count} ${count === 1 ? 'wjazd' : (count < 5 ? 'wjazdy' : 'wjazdów')}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function toggleCountriesModal() {
+      const modal = document.getElementById('countries-modal');
+      if (!modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+        return;
+      }
+      renderCountriesModalBody();
+      modal.classList.remove('hidden');
+    }
+
+    function formatPln(val) {
+      return `${Math.round(val || 0).toLocaleString('pl-PL')} zł`;
+    }
+
+    function calculateHotelStayDays(wp) {
+      if (!wp) return 0;
+      const start = wp.hotelCheckIn || wp.date;
+      const end = wp.hotelCheckOut;
+      if (start && end) {
+        const d1 = new Date(start + 'T00:00:00');
+        const d2 = new Date(end + 'T00:00:00');
+        if (!isNaN(d1) && !isNaN(d2)) {
+          return Math.max(1, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
+        }
+      }
+      return 1;
+    }
+
+    function calculateWaypointHotelCost(wp) {
+      if (!wp || wp.category !== 'hotel' || !wp.hotelCostEnabled) return 0;
+      const rate = typeof wp.hotelRate === 'number' && !isNaN(wp.hotelRate) ? wp.hotelRate : 350;
+      return rate * calculateHotelStayDays(wp);
+    }
+
+    function calculateRouteCosts(route) {
+      const veh = getVehicleOrFallback(route.vehicle);
+      const consumption = typeof veh.fuelConsumption === 'number' ? veh.fuelConsumption : 0;
+      const fuelPrice = typeof route.fuelPricePln === 'number' ? route.fuelPricePln : 0;
+      const distKm = route.distanceKm || 0;
+      const fuelCost = (distKm / 100) * consumption * fuelPrice;
+      const hotelCost = (route.waypoints || []).reduce((sum, wp) => sum + calculateWaypointHotelCost(wp), 0);
+      return { fuelCost, hotelCost, totalCost: fuelCost + hotelCost };
+    }
+
+    async function fetchOSRMGeometry(waypoints) {
+      if (!waypoints || waypoints.length < 2) {
+        return { coordinates: waypoints.map(w => [w.lat, w.lng]), distanceKm: 0 };
+      }
+      const coordsStr = waypoints.map(w => `${w.lng.toFixed(5)},${w.lat.toFixed(5)}`).join(';');
+      try {
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`);
+        if (!res.ok) throw new Error('OSRM error');
+        const data = await res.json();
+        if (data.code === 'Ok' && data.routes?.length > 0) {
+          return {
+            coordinates: data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]),
+            distanceKm: Math.round(data.routes[0].distance / 1000)
+          };
+        }
+      } catch (_) {}
+      let totalKm = 0;
+      for (let i = 1; i < waypoints.length; i++) totalKm += haversineKm(waypoints[i - 1], waypoints[i]) * 1.2;
+      return { coordinates: waypoints.map(w => [w.lat, w.lng]), distanceKm: Math.round(totalKm) };
+    }
+
+    function haversineKm(a, b) {
+      const R = 6371;
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLon = (b.lng - a.lng) * Math.PI / 180;
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    async function renderAll() {
+      Object.values(mapLayers).forEach(layer => map.removeLayer(layer));
+      mapLayers = {};
+
+      const listEl = document.getElementById('routes-list');
+      listEl.innerHTML = '';
+
+      const activeRoutes = routes.filter(r => isFolderVisible(r.folderId) && r.visible);
+      const totalKm = activeRoutes.reduce((sum, r) => sum + (r.distanceKm || 0), 0);
+      const totalStops = activeRoutes.reduce((sum, r) => sum + r.waypoints.filter(w => w.category !== 'marker').length, 0);
+      const { totalEntries } = calculateCountryEntries(activeRoutes);
+      const totalFuelCost = activeRoutes.reduce((sum, r) => sum + calculateRouteCosts(r).fuelCost, 0);
+      const totalHotelCost = activeRoutes.reduce((sum, r) => sum + calculateRouteCosts(r).hotelCost, 0);
+      const totalAllCost = totalFuelCost + totalHotelCost;
+
+      document.getElementById('stat-routes').textContent = activeRoutes.length;
+      document.getElementById('stat-km').textContent = totalKm.toLocaleString('pl-PL');
+      document.getElementById('stat-stops').textContent = totalStops;
+      document.getElementById('stat-entries').textContent = totalEntries;
+      document.getElementById('stat-fuel-cost').textContent = formatPln(totalFuelCost);
+      document.getElementById('stat-hotel-cost').textContent = formatPln(totalHotelCost);
+      document.getElementById('stat-total-cost').textContent = formatPln(totalAllCost);
+
+      const boundsPoints = [];
+
+      if (folders.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Brak folderów. Kliknij <strong>+ Nowy folder</strong>, aby dodać pierwszy.</div>`;
+      }
+
+      for (let fIdx = 0; fIdx < folders.length; fIdx++) {
+        const folder = folders[fIdx];
+        const fRoutes = routes.filter(r => r.folderId === folder.id);
+        const fColor = folder.color || '#64748b';
+        const folderKm = folder.visible ? fRoutes.filter(r => r.visible).reduce((s, r) => s + (r.distanceKm || 0), 0) : 0;
+        const isMenuOpen = openFolderMenuId === folder.id;
+        const canMoveUp = fIdx > 0;
+        const canMoveDown = fIdx < folders.length - 1;
+
+        const folderEl = document.createElement('div');
+        folderEl.className = `rounded-xl border border-slate-200 shadow-xs relative ${folder.visible ? '' : 'opacity-65'}`;
+        folderEl.innerHTML = `
+          <div class="px-3 py-2 flex items-center justify-between gap-2 select-none rounded-t-xl ${folder.expanded ? '' : 'rounded-b-xl'}" style="background:${fColor}15; border-bottom: ${folder.expanded ? `1px solid ${fColor}33` : 'none'};">
+            <div class="flex items-center gap-2 cursor-pointer flex-1 min-w-0" onclick="toggleFolderExpand('${folder.id}')">
+              <span class="text-xs text-slate-500">${folder.expanded ? '▾' : '▸'}</span>
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${fColor}"></span>
+              <span class="font-bold text-sm text-slate-800 truncate">${escapeHtml(folder.name)}</span>
+              <span class="text-[11px] text-slate-500 shrink-0">(${fRoutes.length}${folder.visible && fRoutes.length ? ` • ${folderKm.toLocaleString('pl-PL')} km` : ''})</span>
+            </div>
+            <div class="flex items-center gap-0.5 shrink-0" data-folder-menu-wrap>
+              <button onclick="toggleFolderVisibility('${folder.id}')" title="${folder.visible ? 'Ukryj folder i wyłącz ze statystyk' : 'Pokaż folder i włącz do statystyk'}" class="p-1 rounded hover:bg-white/70 transition cursor-pointer text-base leading-none">${folder.visible ? '🐵' : '🙈'}</button>
+              <div class="relative">
+                <button onclick="toggleFolderMenu('${folder.id}', event)" title="Opcje folderu" class="px-1.5 py-1 rounded hover:bg-white/80 text-slate-600 hover:text-slate-900 transition cursor-pointer text-xs font-bold leading-none">⋮</button>
+                <div class="${isMenuOpen ? '' : 'hidden'} absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-40 text-xs">
+                  <button onclick="openEditFolderModal('${folder.id}')" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 flex items-center gap-2 cursor-pointer"><span>✏️</span> Edytuj folder</button>
+                  <button onclick="moveFolder('${folder.id}', -1)" ${!canMoveUp ? 'disabled' : ''} class="w-full text-left px-3 py-1.5 hover:bg-slate-100 text-slate-700 flex items-center gap-2 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"><span>⬆️</span> Przenieś wyżej</button>
+                  <button onclick="moveFolder('${folder.id}', 1)" ${!canMoveDown ? 'disabled' : ''} class="w-full text-left px-3 py-1.5 hover:bg-slate-100 text-slate-700 flex items-center gap-2 disabled:opacity-35 disabled:pointer-events-none cursor-pointer"><span>⬇️</span> Przenieś niżej</button>
+                  <div class="my-1 border-t border-slate-100"></div>
+                  <button onclick="deleteFolder('${folder.id}')" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer"><span>🗑️</span> Usuń folder</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="folder-body-${folder.id}" class="${folder.expanded ? '' : 'hidden'} p-2 space-y-2 bg-white rounded-b-xl">
+            ${fRoutes.length === 0 ? `<div class="text-[11px] text-slate-400 text-center py-2">Brak tras w tym folderze</div>` : ''}
+          </div>
+        `;
+        listEl.appendChild(folderEl);
+
+        const bodyEl = folderEl.querySelector(`#folder-body-${folder.id}`);
+
+        for (const route of fRoutes) {
+          if (!route.geometry && route.waypoints.length >= 2) {
+            const geo = await fetchOSRMGeometry(route.waypoints);
+            route.geometry = geo.coordinates;
+            if (geo.distanceKm > 0) route.distanceKm = geo.distanceKm;
+            saveToStorage();
+          }
+
+          const veh = getVehicleOrFallback(route.vehicle);
+          const dateRange = getRouteDateRange(route.waypoints);
+          const uniqueCountries = getUniqueCountriesForRoute(route);
+          const routeCosts = calculateRouteCosts(route);
+          const visibleStopsCount = (route.waypoints || []).filter(w => w.category !== 'marker').length;
+          const isRouteExpanded = !!expandedRoutes[route.id];
+
+          const stopsHtml = (route.waypoints || []).map((wp, wpIdx) => {
+            const cat = CATEGORIES[wp.category] || CATEGORIES.viewpoint;
+            const wpHotelCost = calculateWaypointHotelCost(wp);
+            const wpHotelDays = calculateHotelStayDays(wp);
+            const hotelInfoHtml = (wp.category === 'hotel' && wp.hotelCostEnabled)
+              ? `<div class="text-[10px] text-violet-700 font-medium mt-0.5">🏨 Nocleg: ${wpHotelDays} ${wpHotelDays === 1 ? 'dzień' : 'dni'} × ${wp.hotelRate || 350} zł = <strong>${formatPln(wpHotelCost)}</strong></div>`
+              : '';
+            return `
+              <div class="flex items-start justify-between gap-2 py-1.5 px-2 rounded bg-white border border-slate-200/80 text-[11px]">
+                <div class="flex items-start gap-1.5 min-w-0">
+                  <span class="w-4 h-4 rounded-full bg-slate-800 text-white flex items-center justify-center text-[9px] font-bold shrink-0 mt-0.5">${wpIdx + 1}</span>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-800 truncate">${escapeHtml(wp.name)}</div>
+                    <div class="text-[10px] text-indigo-700 font-medium">${cat.icon} ${escapeHtml(cat.label)}</div>
+                    ${hotelInfoHtml}
+                    ${wp.note ? `<div class="text-[10px] text-slate-500 italic mt-0.5">${escapeHtml(wp.note)}</div>` : ''}
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                  ${wp.date ? `<span class="text-[10px] text-slate-400">${escapeHtml(wp.date)}</span>` : ''}
+                  <button type="button" onclick="event.stopPropagation(); deleteRouteWaypoint('${route.id}', ${wpIdx})" title="Usuń ten punkt z trasy" class="text-[10px] text-rose-500 hover:text-rose-700 hover:bg-rose-50 px-1 py-0.5 rounded cursor-pointer">🗑️</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          const card = document.createElement('div');
+          card.className = `p-2.5 rounded-lg border transition ${route.visible && folder.visible ? 'bg-slate-50/60 border-slate-200' : 'bg-slate-50 border-slate-200/50 opacity-60'}`;
+          card.innerHTML = `
+            <div class="flex items-start gap-2">
+              <input type="checkbox" ${route.visible ? 'checked' : ''} onchange="toggleRouteVisibility('${route.id}')" class="mt-1 rounded cursor-pointer" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1.5 cursor-pointer select-none" onclick="toggleRouteExpand('${route.id}')" title="Kliknij, aby rozwinąć lub zwinąć przystanki">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-[10px] text-slate-400 shrink-0">${isRouteExpanded ? '▾' : '▸'}</span>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${route.color}"></span>
+                    <span class="font-semibold text-xs text-slate-800 truncate">${escapeHtml(route.name)}</span>
+                  </div>
+                  <span class="text-[10px] text-indigo-600 font-medium shrink-0">${visibleStopsCount} przyst.</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                  <span class="px-1.5 py-0.5 rounded border font-medium ${veh.badgeBg}">${veh.icon} ${escapeHtml(veh.name)} (${veh.fuelConsumption} l/100)</span>
+                  <span class="text-slate-500">🛣️ ${route.distanceKm || 0} km</span>
+                  <span class="text-slate-500" title="${escapeHtml(uniqueCountries.join(', '))}">🌍 ${uniqueCountries.length} kr.</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-slate-600">
+                  <span>⛽ ${formatPln(routeCosts.fuelCost)}${route.fuelPricePln ? ` (${route.fuelPricePln} zł/l)` : ''}</span>
+                  <span>🏨 ${formatPln(routeCosts.hotelCost)}</span>
+                  <span class="font-semibold text-emerald-700">Σ ${formatPln(routeCosts.totalCost)}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">📅 ${dateRange}</div>
+              </div>
+            </div>
+            <div class="${isRouteExpanded ? '' : 'hidden'} mt-2 pt-2 border-t border-slate-200/80 space-y-1 bg-slate-100/60 p-1.5 rounded-md">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-0.5">Przystanki na trasie:</div>
+              ${stopsHtml || `<div class="text-[10px] text-slate-400 px-1">Brak zapisanych przystanków.</div>`}
+            </div>
+            <div class="mt-2 pt-1.5 border-t border-slate-200/60 flex justify-between items-center gap-1.5 text-[11px]">
+              <button type="button" onclick="toggleRouteExpand('${route.id}')" class="px-2 py-0.5 text-slate-600 hover:bg-slate-200/60 rounded cursor-pointer text-[10px] font-medium">${isRouteExpanded ? '▲ Zwiń przystanki' : '▼ Rozwiń przystanki'}</button>
+              <div class="flex gap-1.5">
+                <button onclick="zoomToRoute('${route.id}')" class="px-2 py-0.5 text-slate-600 hover:bg-slate-200/60 rounded cursor-pointer">🔍 Pokaż</button>
+                <button onclick="openEditRoute('${route.id}')" class="px-2 py-0.5 text-indigo-600 hover:bg-indigo-50 rounded font-medium cursor-pointer">✏️ Edytuj</button>
+                <button onclick="deleteRoute('${route.id}')" class="px-2 py-0.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer">🗑️</button>
+              </div>
+            </div>
+          `;
+          bodyEl.appendChild(card);
+
+          if (folder.visible && route.visible && route.waypoints.length > 0) {
+            const group = L.layerGroup();
+            const lineCoords = route.geometry?.length > 1 ? route.geometry : route.waypoints.map(w => [w.lat, w.lng]);
+            const polyline = L.polyline(lineCoords, { color: route.color, weight: 4.5, opacity: 0.88, lineJoin: 'round' });
+            polyline.bindTooltip(`<strong>${escapeHtml(route.name)}</strong><br/>${veh.icon} ${escapeHtml(veh.name)} • ~${route.distanceKm || 0} km<br/>⛽ Paliwo: <strong>${formatPln(routeCosts.fuelCost)}</strong> • 🏨 Noclegi: <strong>${formatPln(routeCosts.hotelCost)}</strong><br/>🌍 ${escapeHtml(uniqueCountries.join(', '))}`, { sticky: true });
+            polyline.addTo(group);
+
+            route.waypoints.forEach((wp, idx) => {
+              lineCoords.forEach(pt => boundsPoints.push(pt));
+              const cat = CATEGORIES[wp.category] || CATEGORIES.viewpoint;
+              const isBig = cat.size === 'big';
+              const dim = isBig ? 34 : 24;
+              const icon = L.divIcon({
+                className: '',
+                html: `<div class="${isBig ? 'wp-marker-big' : 'wp-marker-small'}" style="background:${route.color}; width:${dim}px; height:${dim}px;">${cat.icon}</div>`,
+                iconSize: [dim, dim],
+                iconAnchor: [dim / 2, dim / 2]
+              });
+              const popupHtml = `
+                <div class="text-xs space-y-1.5 min-w-[200px]">
+                  <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5"><span>${cat.icon}</span> ${idx + 1}. ${escapeHtml(wp.name)}</div>
+                  <div class="flex flex-wrap gap-1">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${escapeHtml(cat.label)}</span>
+                    <span class="px-1.5 py-0.5 rounded border font-medium ${veh.badgeBg}">${veh.icon} ${escapeHtml(veh.name)}</span>
+                  </div>
+                  ${wp.date ? `<div class="text-slate-600">📅 Data: <strong>${wp.date}</strong></div>` : ''}
+                  ${wp.note ? `<div class="text-slate-600 italic pt-1 border-t border-slate-100">"${escapeHtml(wp.note)}"</div>` : ''}
+                  <button onclick="openWpModal('${route.id}', ${idx})" class="mt-2 w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-semibold text-xs transition cursor-pointer">✏️ Edytuj ten punkt</button>
+                </div>
+              `;
+              L.marker([wp.lat, wp.lng], { icon }).bindPopup(popupHtml).addTo(group);
+            });
+
+            group.addTo(map);
+            mapLayers[route.id] = group;
+          }
+        }
+      }
+
+      if (boundsPoints.length > 0 && !map._initialFitDone) {
+        map.fitBounds(boundsPoints, { padding: [40, 40] });
+        map._initialFitDone = true;
+      }
+    }
+
+    function getRouteDateRange(waypoints) {
+      const dates = waypoints.map(w => w.date).filter(Boolean).sort();
+      if (dates.length === 0) return 'Brak dat';
+      if (dates.length === 1 || dates[0] === dates[dates.length - 1]) return dates[0];
+      return `${dates[0]} → ${dates[dates.length - 1]}`;
+    }
+
+    function toggleRouteVisibility(id) {
+      const r = routes.find(x => x.id === id);
+      if (r) { r.visible = !r.visible; saveToStorage(); renderAll(); }
+    }
+
+    function toggleRouteExpand(id) {
+      expandedRoutes[id] = !expandedRoutes[id];
+      saveToStorage();
+      renderAll();
+    }
+
+    function zoomToRoute(id) {
+      const r = routes.find(x => x.id === id);
+      if (!r || !r.waypoints.length) return;
+      const f = folders.find(x => x.id === r.folderId);
+      if (f) f.visible = true;
+      r.visible = true;
+      saveToStorage();
+      renderAll();
+      const pts = r.geometry?.length > 1 ? r.geometry : r.waypoints.map(w => [w.lat, w.lng]);
+      map.fitBounds(pts, { padding: [50, 50] });
+    }
+
+    async function deleteRoute(id) {
+      const ok = await askConfirm('Czy na pewno chcesz usunąć tę trasę?', '🗑️ Usuwanie trasy');
+      if (!ok) return;
+      pushHistorySnapshot();
+      routes = routes.filter(r => r.id !== id);
+      saveToStorage();
+      await renderAll();
+      showToast('Trasa została usunięta.');
+    }
+
+    function openWpModal(routeId, wpIdx) {
+      const r = routes.find(x => x.id === routeId);
+      if (!r || !r.waypoints[wpIdx]) return;
+      const wp = r.waypoints[wpIdx];
+      activeWpEdit = { routeId, wpIdx };
+      document.getElementById('wp-edit-name').value = wp.name || '';
+      document.getElementById('wp-edit-date').value = wp.date || '';
+      document.getElementById('wp-edit-category').value = wp.category || 'viewpoint';
+      document.getElementById('wp-edit-note').value = wp.note || '';
+      const isHotel = (wp.category === 'hotel');
+      document.getElementById('wp-hotel-enabled').checked = isHotel ? (wp.hotelCostEnabled !== false) : false;
+      document.getElementById('wp-hotel-rate').value = typeof wp.hotelRate === 'number' ? wp.hotelRate : 350;
+      document.getElementById('wp-hotel-checkin').value = wp.hotelCheckIn || wp.date || '';
+      document.getElementById('wp-hotel-checkout').value = wp.hotelCheckOut || '';
+      syncWpHotelVisibility();
+      map.closePopup();
+      document.getElementById('wp-modal').classList.remove('hidden');
+    }
+
+    function syncWpHotelVisibility() {
+      const isHotel = document.getElementById('wp-edit-category').value === 'hotel';
+      const wrap = document.getElementById('wp-hotel-fields');
+      wrap.classList.toggle('hidden', !isHotel);
+      if (isHotel) {
+        toggleWpHotelFields();
+      } else {
+        document.getElementById('wp-hotel-enabled').checked = false;
+        document.getElementById('wp-hotel-inputs').classList.add('hidden');
+      }
+    }
+
+    function onWpCategoryChange() {
+      const cat = document.getElementById('wp-edit-category').value;
+      const enabledEl = document.getElementById('wp-hotel-enabled');
+      const rateEl = document.getElementById('wp-hotel-rate');
+      if (cat === 'hotel') {
+        enabledEl.checked = true;
+        if (!rateEl.value || parseFloat(rateEl.value) === 0) rateEl.value = 350;
+      } else {
+        enabledEl.checked = false;
+      }
+      syncWpHotelVisibility();
+    }
+
+    function toggleWpHotelFields() {
+      const enabled = document.getElementById('wp-hotel-enabled').checked;
+      document.getElementById('wp-hotel-inputs').classList.toggle('hidden', !enabled);
+      updateWpHotelPreview();
+    }
+
+    function updateWpHotelPreview() {
+      const rate = parseFloat(document.getElementById('wp-hotel-rate').value) || 0;
+      const start = document.getElementById('wp-hotel-checkin').value || document.getElementById('wp-edit-date').value;
+      const end = document.getElementById('wp-hotel-checkout').value;
+      const days = calculateHotelStayDays({ hotelCheckIn: start, hotelCheckOut: end });
+      document.getElementById('wp-hotel-days-preview').textContent = days;
+      document.getElementById('wp-hotel-cost-preview').textContent = formatPln(rate * days);
+    }
+
+    function closeWpModal() {
+      activeWpEdit = null;
+      document.getElementById('wp-modal').classList.add('hidden');
+    }
+
+    function saveWpModal() {
+      if (!activeWpEdit) return;
+      const r = routes.find(x => x.id === activeWpEdit.routeId);
+      if (!r) return;
+      const wp = r.waypoints[activeWpEdit.wpIdx];
+      pushHistorySnapshot();
+      const cat = document.getElementById('wp-edit-category').value;
+      wp.name = document.getElementById('wp-edit-name').value.trim() || wp.name;
+      wp.date = document.getElementById('wp-edit-date').value;
+      wp.category = cat;
+      wp.type = cat === 'hotel' ? 'Nocleg' : cat === 'goal' ? 'Cel główny' : cat === 'start' ? 'Start' : 'Postój';
+      wp.note = document.getElementById('wp-edit-note').value.trim();
+      wp.hotelCostEnabled = (cat === 'hotel') ? document.getElementById('wp-hotel-enabled').checked : false;
+      wp.hotelRate = parseFloat(document.getElementById('wp-hotel-rate').value);
+      if (isNaN(wp.hotelRate) || wp.hotelRate < 0) wp.hotelRate = 350;
+      wp.hotelCheckIn = document.getElementById('wp-hotel-checkin').value;
+      wp.hotelCheckOut = document.getElementById('wp-hotel-checkout').value;
+      saveToStorage();
+      closeWpModal();
+      renderAll();
+      showToast('Zaktualizowano punkt postoju!');
+    }
+
+    function initColorPresets() {
+      const container = document.getElementById('color-presets');
+      container.innerHTML = '';
+      PRESET_COLORS.forEach(hex => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-6 h-6 rounded-full border border-white shadow-xs cursor-pointer transition hover:scale-110';
+        btn.style.background = hex;
+        btn.onclick = () => { document.getElementById('edit-color').value = hex; };
+        container.appendChild(btn);
+      });
+    }
+
+    function populateFolderSelect(selectedId) {
+      document.getElementById('edit-folder').innerHTML = folders.map(f => `<option value="${f.id}" ${f.id === selectedId ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
+    }
+
+    function populateVehicleSelect(selectedId) {
+      const sel = document.getElementById('edit-vehicle');
+      const entries = Object.values(VEHICLES);
+      if (entries.length === 0) {
+        sel.innerHTML = `<option value="">(Brak pojazdów – dodaj w menu Auta)</option>`;
+        return;
+      }
+      sel.innerHTML = entries.map(v => `<option value="${escapeHtml(v.id)}" ${v.id === selectedId ? 'selected' : ''}>${v.icon} ${escapeHtml(v.name)} (${v.fuelConsumption} l/100)</option>`).join('');
+    }
+
+    function openNewRouteEditor() {
+      if (folders.length === 0) {
+        alert('Najpierw dodaj przynajmniej jeden folder.');
+        openNewFolderModal();
+        return;
+      }
+      editingRouteId = null;
+      draftWaypoints = [];
+      document.getElementById('editor-title').textContent = 'Nowa trasa samochodowa';
+      document.getElementById('edit-name').value = '';
+      populateFolderSelect(folders[0].id);
+      populateVehicleSelect(Object.keys(VEHICLES)[0] || '');
+      document.getElementById('edit-fuel-price').value = '';
+      document.getElementById('edit-color').value = PRESET_COLORS[routes.length % PRESET_COLORS.length];
+      switchToEditor();
+    }
+
+    function openEditRoute(id) {
+      const r = routes.find(x => x.id === id);
+      if (!r) return;
+      editingRouteId = r.id;
+      draftWaypoints = JSON.parse(JSON.stringify(r.waypoints));
+      document.getElementById('editor-title').textContent = 'Edycja trasy';
+      document.getElementById('edit-name').value = r.name;
+      populateFolderSelect(r.folderId);
+      populateVehicleSelect(r.vehicle || Object.keys(VEHICLES)[0] || '');
+      document.getElementById('edit-fuel-price').value = r.fuelPricePln || '';
+      document.getElementById('edit-color').value = r.color;
+      switchToEditor();
+    }
+
+    function switchToEditor() {
+      document.getElementById('view-list').classList.add('hidden');
+      document.getElementById('view-editor').classList.remove('hidden');
+      document.getElementById('search-results').classList.add('hidden');
+      document.getElementById('search-city').value = '';
+      setMapPickMode(false);
+      renderDraftWaypoints();
+    }
+
+    function cancelEditor() {
+      setMapPickMode(false);
+      document.getElementById('view-editor').classList.add('hidden');
+      document.getElementById('view-list').classList.remove('hidden');
+    }
+
+    function renderDraftWaypoints() {
+      const list = document.getElementById('edit-waypoints-list');
+      document.getElementById('edit-points-count').textContent = draftWaypoints.length;
+      list.innerHTML = '';
+
+      if (draftWaypoints.length === 0) {
+        list.innerHTML = `<div class="text-xs text-slate-400 text-center py-6 border border-dashed border-slate-300 rounded-lg">Brak punktów. Wyszukaj miasto powyżej lub wskaż je na mapie.</div>`;
+        return;
+      }
+
+      draftWaypoints.forEach((wp, idx) => {
+        const item = document.createElement('div');
+        item.className = 'p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2 text-xs';
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-semibold text-slate-800 truncate flex-1">
+              <span class="w-5 h-5 rounded-full bg-slate-800 text-white flex items-center justify-center text-[10px] shrink-0">${idx + 1}</span>
+              <input type="text" value="${escapeHtml(wp.name)}" onchange="updateDraftWp(${idx}, 'name', this.value)" class="bg-white border border-slate-300 rounded px-2 py-0.5 text-xs font-semibold w-full" />
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveDraftWp(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer">↑</button>
+              <button type="button" onclick="moveDraftWp(${idx}, 1)" ${idx === draftWaypoints.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 bg-white border border-slate-200 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer">↓</button>
+              <button type="button" onclick="removeDraftWp(${idx})" class="px-1.5 py-0.5 bg-white border border-rose-200 text-rose-600 rounded hover:bg-rose-50 cursor-pointer">✕</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-500 block">Data wizyty</label>
+              <input type="date" value="${wp.date || ''}" onchange="updateDraftWp(${idx}, 'date', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 block">Kategoria ikony</label>
+              <select onchange="updateDraftWp(${idx}, 'category', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs">
+                ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${wp.category === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${wp.category === 'hotel' ? `
+          <div class="p-2 bg-violet-50 border border-violet-200 rounded-lg flex items-center justify-between gap-2">
+            <label class="text-[11px] font-semibold text-violet-900">🏨 Kwota za 1 dzień noclegu (PLN):</label>
+            <input type="number" step="1" min="0" value="${typeof wp.hotelRate === 'number' && !isNaN(wp.hotelRate) ? wp.hotelRate : 350}" onchange="updateDraftWp(${idx}, 'hotelRate', parseFloat(this.value) || 0)" class="w-24 bg-white border border-violet-300 rounded px-2 py-1 text-xs text-right font-semibold text-violet-900" />
+          </div>` : ''}
+          <div>
+            <input type="text" placeholder="Notatka..." value="${escapeHtml(wp.note || '')}" onchange="updateDraftWp(${idx}, 'note', this.value)" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs" />
+          </div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function updateDraftWp(idx, field, val) {
+      const wp = draftWaypoints[idx];
+      if (!wp) return;
+      wp[field] = val;
+      if (field === 'category') {
+        if (val === 'hotel') {
+          wp.type = 'Nocleg';
+          wp.hotelCostEnabled = true;
+          if (typeof wp.hotelRate !== 'number' || isNaN(wp.hotelRate) || wp.hotelRate <= 0) wp.hotelRate = 350;
+          if (!wp.hotelCheckIn) wp.hotelCheckIn = wp.date || '';
+        } else {
+          wp.hotelCostEnabled = false;
+          wp.type = val === 'start' ? 'Start' : val === 'goal' ? 'Cel główny' : 'Postój';
+        }
+        renderDraftWaypoints();
+      } else if (field === 'date' && wp.category === 'hotel') {
+        wp.hotelCheckIn = val;
+      }
+    }
+
+    function moveDraftWp(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= draftWaypoints.length) return;
+      [draftWaypoints[idx], draftWaypoints[target]] = [draftWaypoints[target], draftWaypoints[idx]];
+      renderDraftWaypoints();
+    }
+
+    async function removeDraftWp(idx) {
+      const ok = await askConfirm(`Usunąć punkt „${draftWaypoints[idx]?.name || ''}” z edytowanej trasy?`, '🗑️ Usuwanie punktu');
+      if (!ok) return;
+      draftWaypoints.splice(idx, 1);
+      renderDraftWaypoints();
+    }
+
+    async function searchNominatim() {
+      const q = document.getElementById('search-city').value.trim();
+      if (!q) return;
+      const resBox = document.getElementById('search-results');
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = `<div class="p-2.5 text-slate-500">Szukanie...</div>`;
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=pl&q=${encodeURIComponent(q)}`);
+        const items = await resp.json();
+        if (!items?.length) { resBox.innerHTML = `<div class="p-2.5 text-slate-500">Brak wyników.</div>`; return; }
+        resBox.innerHTML = '';
+        items.forEach(item => {
+          const parts = item.display_name.split(',');
+          const shortName = `${parts[0].trim()}, ${parts[parts.length - 1].trim()}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-3 py-2 hover:bg-indigo-50 transition block cursor-pointer';
+          btn.innerHTML = `<div class="font-semibold text-slate-800">${escapeHtml(shortName)}</div><div class="text-[10px] text-slate-500 truncate">${escapeHtml(item.display_name)}</div>`;
+          btn.onclick = () => {
+            addWaypointToDraft(shortName, parseFloat(item.lat), parseFloat(item.lon));
+            resBox.classList.add('hidden');
+            document.getElementById('search-city').value = '';
+          };
+          resBox.appendChild(btn);
+        });
+      } catch (_) {
+        resBox.innerHTML = `<div class="p-2.5 text-rose-600">Błąd połączenia.</div>`;
+      }
+    }
+
+    function addDaysToIsoDate(dateStr, days) {
+      if (!dateStr) return new Date().toISOString().slice(0, 10);
+      const d = new Date(dateStr + 'T12:00:00');
+      if (isNaN(d.getTime())) return dateStr;
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function addWaypointToDraft(name, lat, lng) {
+      const today = new Date().toISOString().slice(0, 10);
+      let nextDate = today;
+      if (draftWaypoints.length > 0) {
+        const prev = draftWaypoints[draftWaypoints.length - 1];
+        nextDate = (prev.category === 'hotel') ? addDaysToIsoDate(prev.date || today, 1) : (prev.date || today);
+      }
+      const isFirst = draftWaypoints.length === 0;
+      draftWaypoints.push({
+        name, lat, lng, date: nextDate,
+        type: isFirst ? 'Start' : 'Postój',
+        category: isFirst ? 'start' : 'marker',
+        hotelCostEnabled: false, hotelRate: 350, hotelCheckIn: nextDate, hotelCheckOut: '', note: ''
+      });
+      renderDraftWaypoints();
+      map.setView([lat, lng], Math.max(map.getZoom(), 6));
+      showToast(`Dodano punkt: ${name}`);
+    }
+
+    function toggleMapPickMode() { setMapPickMode(!mapPickMode); }
+    function setMapPickMode(active) {
+      mapPickMode = active;
+      const btn = document.getElementById('btn-map-pick');
+      const hint = document.getElementById('map-pick-hint');
+      const mapEl = document.getElementById('map');
+      btn.classList.toggle('bg-indigo-600', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('bg-white', !active);
+      btn.classList.toggle('text-indigo-700', !active);
+      hint.classList.toggle('hidden', !active);
+      mapEl.classList.toggle('map-crosshair', active);
+    }
+
+    map.on('click', async function(e) {
+      if (!mapPickMode) return;
+      const { lat, lng } = e.latlng;
+      let label = `Punkt (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=pl&lat=${lat}&lon=${lng}`);
+        const data = await resp.json();
+        if (data?.address) {
+          const city = data.address.city || data.address.town || data.address.village || data.address.municipality || data.address.county;
+          const country = data.address.country;
+          if (city && country) label = `${city}, ${country}`;
+        }
+      } catch (_) {}
+      addWaypointToDraft(label, lat, lng);
+      setMapPickMode(false);
+    });
+
+    async function saveRoute() {
+      const name = document.getElementById('edit-name').value.trim() || 'Nowa trasa';
+      const folderId = document.getElementById('edit-folder').value;
+      const vehicle = document.getElementById('edit-vehicle').value;
+      const fuelPricePln = parseFloat(document.getElementById('edit-fuel-price').value) || 0;
+      const color = document.getElementById('edit-color').value;
+      if (draftWaypoints.length < 2) {
+        alert('Dodaj przynajmniej 2 punkty, aby wyznaczyć trasę.');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-route');
+      const status = document.getElementById('routing-status');
+      btn.disabled = true;
+      status.textContent = 'Wyznaczam przebieg dróg...';
+      const geo = await fetchOSRMGeometry(draftWaypoints);
+
+      status.textContent = 'Wykrywam kraje na trasie...';
+      const transitCountries = await detectTransitCountries(geo.coordinates, geo.distanceKm, (curr, total) => {
+        status.textContent = `Wykrywam kraje (${curr}/${total})...`;
+      });
+
+      pushHistorySnapshot();
+      const targetFolder = folders.find(f => f.id === folderId);
+      if (targetFolder) {
+        targetFolder.visible = true;
+        targetFolder.expanded = true;
+      }
+
+      if (editingRouteId) {
+        const idx = routes.findIndex(r => r.id === editingRouteId);
+        if (idx !== -1) {
+          routes[idx] = { ...routes[idx], name, folderId, vehicle, fuelPricePln, color, waypoints: draftWaypoints, geometry: geo.coordinates, distanceKm: geo.distanceKm, transitCountries, visible: true };
+        }
+      } else {
+        routes.unshift({ id: 'route-' + Date.now(), name, folderId, vehicle, fuelPricePln, color, visible: true, waypoints: draftWaypoints, geometry: geo.coordinates, distanceKm: geo.distanceKm, transitCountries });
+      }
+
+      saveToStorage();
+      btn.disabled = false;
+      status.textContent = '';
+      cancelEditor();
+      map._initialFitDone = false;
+      await renderAll();
+      showToast('Trasa zapisana wraz z krajami tranzytowymi!');
+    }
+
+    function exportData() {
+      const payload = { meta: siteMeta, folders, routes, vehicles: VEHICLES };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `moje-trasy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Wyeksportowano kopię zapasową JSON.');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          pushHistorySnapshot();
+          if (Array.isArray(parsed)) {
+            routes = parsed.map(normalizeRoute);
+          } else if (parsed && typeof parsed === 'object') {
+            if (parsed.meta) siteMeta = { ...DEFAULT_SITE_META, ...parsed.meta };
+            if (Array.isArray(parsed.folders) && parsed.folders.length > 0) folders = parsed.folders;
+            if (parsed.vehicles) VEHICLES = normalizeVehiclesData(parsed.vehicles);
+            if (Array.isArray(parsed.routes)) routes = parsed.routes.map(normalizeRoute);
+          } else {
+            throw new Error();
+          }
+          ensureVehiclesFromRoutes();
+          applySiteMeta();
+          saveToStorage();
+          map._initialFitDone = false;
+          await renderAll();
+          showToast(`Zaimportowano dane (${routes.length} tras)!`);
+        } catch (_) {
+          alert('Błąd podczas wczytywania pliku JSON.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    async function clearAllData() {
+      const ok = await askConfirm('Czy na pewno chcesz wyczyścić wszystkie trasy i przywrócić domyślne foldery?', '🗑️ Czyszczenie danych');
+      if (!ok) return;
+      pushHistorySnapshot();
+      routes = [];
+      folders = JSON.parse(JSON.stringify(DEFAULT_FOLDERS));
+      saveToStorage();
+      map._initialFitDone = false;
+      await renderAll();
+      showToast('Wyczyszczono dane.');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderVehiclesModalBody() {
+      const body = document.getElementById('vehicles-modal-body');
+      const list = Object.values(VEHICLES);
+      if (list.length === 0) {
+        body.innerHTML = `<div class="text-slate-400 text-center py-5 border border-dashed border-slate-300 rounded-xl">Brak dodanych pojazdów. Dodaj pierwszy poniżej.</div>`;
+        return;
+      }
+      body.innerHTML = list.map(v => {
+        const usedCount = routes.filter(r => r.vehicle === v.id).length;
+        return `
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <span class="text-lg shrink-0">${v.icon}</span>
+              <div class="min-w-0 flex-1">
+                <input type="text" id="veh-name-${escapeHtml(v.id)}" value="${escapeHtml(v.name)}" class="w-full px-2 py-1 border border-slate-300 rounded-md text-xs font-semibold text-slate-800 bg-white" />
+                <div class="text-[10px] text-slate-500 mt-0.5">Przypisane trasy: <strong>${usedCount}</strong></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input type="number" id="veh-fuel-${escapeHtml(v.id)}" step="0.1" min="0" value="${v.fuelConsumption}" class="w-16 px-2 py-1 border border-slate-300 rounded-md text-xs bg-white text-right" />
+              <span class="text-slate-500 text-[10px] font-medium">l/100</span>
+              <button type="button" onclick="attemptDeleteVehicle('${escapeHtml(v.id)}')" title="Usuń pojazd" class="p-1.5 text-rose-600 hover:bg-rose-100 rounded-md cursor-pointer">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openVehiclesModal() {
+      renderVehiclesModalBody();
+      document.getElementById('new-vehicle-name').value = '';
+      document.getElementById('new-vehicle-fuel').value = '6.5';
+      document.getElementById('vehicles-modal').classList.remove('hidden');
+    }
+
+    function closeVehiclesModal() {
+      document.getElementById('vehicles-modal').classList.add('hidden');
+    }
+
+    function addVehicleFromModal() {
+      const nameEl = document.getElementById('new-vehicle-name');
+      const fuelEl = document.getElementById('new-vehicle-fuel');
+      const name = nameEl.value.trim();
+      const fuel = parseFloat(fuelEl.value);
+      if (!name) {
+        alert('Podaj nazwę pojazdu.');
+        return;
+      }
+      pushHistorySnapshot();
+      const id = formatVehicleIdFromName(name);
+      VEHICLES[id] = createVehicleObject(id, name, (!isNaN(fuel) && fuel >= 0) ? fuel : 0, Object.keys(VEHICLES).length);
+      nameEl.value = '';
+      fuelEl.value = '6.5';
+      saveToStorage();
+      renderVehiclesModalBody();
+      if (!document.getElementById('view-editor').classList.contains('hidden')) {
+        populateVehicleSelect(id);
+      }
+      renderAll();
+      showToast(`Dodano pojazd: ${name}`);
+    }
+
+    function saveVehiclesModal() {
+      pushHistorySnapshot();
+      Object.keys(VEHICLES).forEach(id => {
+        const nameInp = document.getElementById(`veh-name-${id}`);
+        const fuelInp = document.getElementById(`veh-fuel-${id}`);
+        if (nameInp && nameInp.value.trim()) VEHICLES[id].name = nameInp.value.trim();
+        if (fuelInp) {
+          const val = parseFloat(fuelInp.value);
+          VEHICLES[id].fuelConsumption = (!isNaN(val) && val >= 0) ? val : 0;
+        }
+      });
+      saveToStorage();
+      closeVehiclesModal();
+      renderAll();
+      showToast('Zapisano ustawienia pojazdów!');
+    }
+
+    async function attemptDeleteVehicle(id) {
+      const veh = VEHICLES[id];
+      if (!veh) return;
+      const usedRoutes = routes.filter(r => r.vehicle === id);
+      if (usedRoutes.length > 0) {
+        openVehicleReassignModal(id, usedRoutes.length);
+        return;
+      }
+      const ok = await askConfirm(`Czy na pewno chcesz usunąć pojazd „${veh.name}”?`, '🗑️ Usuwanie pojazdu');
+      if (!ok) return;
+      pushHistorySnapshot();
+      delete VEHICLES[id];
+      saveToStorage();
+      renderVehiclesModalBody();
+      renderAll();
+      showToast(`Usunięto pojazd: ${veh.name}`);
+    }
+
+    function openVehicleReassignModal(targetId, usedCount) {
+      _reassignTargetVehicleId = targetId;
+      const veh = VEHICLES[targetId];
+      document.getElementById('vehicle-reassign-desc').innerHTML = `Pojazd <strong>${escapeHtml(veh ? veh.name : targetId)}</strong> jest obecnie przypisany do <strong>${usedCount}</strong> tras(y). Przed jego usunięciem musisz wybrać inny pojazd, który przejmie te trasy, lub dodać nowy poniżej.`;
+      populateReassignSelect();
+      document.getElementById('vehicle-reassign-modal').classList.remove('hidden');
+    }
+
+    function populateReassignSelect(selectedId = '') {
+      const sel = document.getElementById('vehicle-reassign-select');
+      const alternatives = Object.values(VEHICLES).filter(v => v.id !== _reassignTargetVehicleId);
+      const btn = document.getElementById('btn-confirm-reassign');
+      if (alternatives.length === 0) {
+        sel.innerHTML = `<option value="">(Brak innych pojazdów – dodaj nowy poniżej)</option>`;
+        btn.disabled = true;
+        btn.classList.add('opacity-40', 'cursor-not-allowed');
+      } else {
+        sel.innerHTML = alternatives.map(v => `<option value="${escapeHtml(v.id)}" ${v.id === selectedId ? 'selected' : ''}>${v.icon} ${escapeHtml(v.name)} (${v.fuelConsumption} l/100)</option>`).join('');
+        btn.disabled = false;
+        btn.classList.remove('opacity-40', 'cursor-not-allowed');
+      }
+    }
+
+    function addVehicleFromReassign() {
+      const nameEl = document.getElementById('reassign-new-veh-name');
+      const fuelEl = document.getElementById('reassign-new-veh-fuel');
+      const name = nameEl.value.trim();
+      const fuel = parseFloat(fuelEl.value);
+      if (!name) {
+        alert('Podaj nazwę nowego pojazdu.');
+        return;
+      }
+      pushHistorySnapshot();
+      const id = formatVehicleIdFromName(name);
+      VEHICLES[id] = createVehicleObject(id, name, (!isNaN(fuel) && fuel >= 0) ? fuel : 0, Object.keys(VEHICLES).length);
+      nameEl.value = '';
+      fuelEl.value = '';
+      saveToStorage();
+      renderVehiclesModalBody();
+      populateReassignSelect(id);
+      showToast(`Dodano pojazd: ${name}`);
+    }
+
+    function closeVehicleReassignModal() {
+      _reassignTargetVehicleId = null;
+      document.getElementById('vehicle-reassign-modal').classList.add('hidden');
+    }
+
+    function confirmReassignAndDeleteVehicle() {
+      if (!_reassignTargetVehicleId) return;
+      const replacementId = document.getElementById('vehicle-reassign-select').value;
+      if (!replacementId || !VEHICLES[replacementId]) {
+        alert('Wybierz lub dodaj inny pojazd zastępczy.');
+        return;
+      }
+      const oldName = VEHICLES[_reassignTargetVehicleId]?.name || '';
+      const newName = VEHICLES[replacementId].name;
+      pushHistorySnapshot();
+      routes.forEach(r => {
+        if (r.vehicle === _reassignTargetVehicleId) r.vehicle = replacementId;
+      });
+      delete VEHICLES[_reassignTargetVehicleId];
+      saveToStorage();
+      closeVehicleReassignModal();
+      renderVehiclesModalBody();
+      renderAll();
+      showToast(`Zamieniono „${oldName}” na „${newName}” i usunięto stary pojazd.`);
+    }
+
+    document.addEventListener('input', function(e) {
+      if (['wp-hotel-rate', 'wp-hotel-checkin', 'wp-hotel-checkout', 'wp-edit-date'].includes(e.target.id)) {
+        updateWpHotelPreview();
+      }
+    });
+
+    async function deleteRouteWaypoint(routeId, wpIdx) {
+      const r = routes.find(x => x.id === routeId);
+      if (!r || !r.waypoints || !r.waypoints[wpIdx]) return;
+      const wpName = r.waypoints[wpIdx].name || 'ten punkt';
+      const ok = await askConfirm(`Czy na pewno chcesz usunąć punkt „${wpName}” z trasy „${r.name}”?`, '🗑️ Usuwanie punktu');
+      if (!ok) return;
+      pushHistorySnapshot();
+      r.waypoints.splice(wpIdx, 1);
+      if (r.waypoints.length >= 2) {
+        const geo = await fetchOSRMGeometry(r.waypoints);
+        r.geometry = geo.coordinates;
+        r.distanceKm = geo.distanceKm;
+      } else {
+        r.geometry = r.waypoints.map(w => [w.lat, w.lng]);
+        r.distanceKm = 0;
+      }
+      saveToStorage();
+      await renderAll();
+      showToast('Usunięto punkt i zaktualizowano trasę!');
+    }
+
+    function openCostsModal(mode) {
+      const activeRoutes = routes.filter(r => isFolderVisible(r.folderId) && r.visible);
+      const titles = {
+        fuel: '⛽ Rozbicie kosztów paliwa (PLN)',
+        hotel: '🏨 Rozbicie kosztów noclegów (PLN)',
+        total: 'Σ Łączne koszty wypraw (PLN)'
+      };
+      document.getElementById('costs-modal-title').textContent = titles[mode] || titles.total;
+      ['fuel', 'hotel', 'total'].forEach(tab => {
+        const btn = document.getElementById('costs-tab-' + tab);
+        if (!btn) return;
+        const active = tab === mode;
+        btn.className = `px-2.5 py-1 rounded-md font-semibold cursor-pointer transition ${active ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}`;
+      });
+
+      const body = document.getElementById('costs-modal-body');
+      let grandTotal = 0;
+      if (activeRoutes.length === 0) {
+        body.innerHTML = `<div class="text-slate-400 text-center py-6">Brak widocznych tras do podsumowania.</div>`;
+      } else {
+        body.innerHTML = activeRoutes.map(r => {
+          const costs = calculateRouteCosts(r);
+          const value = mode === 'fuel' ? costs.fuelCost : (mode === 'hotel' ? costs.hotelCost : costs.totalCost);
+          grandTotal += value;
+          let detailsHtml = '';
+          if (mode === 'fuel') {
+            const veh = getVehicleOrFallback(r.vehicle);
+            detailsHtml = `<div class="text-[10px] text-slate-500 mt-0.5">${veh.icon} ${escapeHtml(veh.name)} (${veh.fuelConsumption} l/100 km) • ${r.distanceKm || 0} km • ${r.fuelPricePln || 0} zł/l</div>`;
+          } else if (mode === 'hotel') {
+            const hotels = (r.waypoints || []).filter(w => w.category === 'hotel' && w.hotelCostEnabled);
+            detailsHtml = hotels.length > 0
+              ? `<div class="mt-1 space-y-0.5 text-[10px] text-slate-500">${hotels.map(h => `<div class="flex justify-between gap-2"><span>• ${escapeHtml(h.name)} (${calculateHotelStayDays(h)} ${calculateHotelStayDays(h) === 1 ? 'dzień' : 'dni'} × ${h.hotelRate || 350} zł)</span><span class="font-medium text-slate-700">${formatPln(calculateWaypointHotelCost(h))}</span></div>`).join('')}</div>`
+              : `<div class="text-[10px] text-slate-400 mt-0.5">Brak noclegów z naliczonym kosztem.</div>`;
+          } else {
+            detailsHtml = `<div class="text-[10px] text-slate-500 mt-0.5">⛽ Paliwo: ${formatPln(costs.fuelCost)} • 🏨 Noclegi: ${formatPln(costs.hotelCost)}</div>`;
+          }
+          return `
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${r.color}"></span>
+                  <span class="font-semibold text-slate-800 truncate">${escapeHtml(r.name)}</span>
+                </div>
+                <span class="font-bold text-slate-900 shrink-0">${formatPln(value)}</span>
+              </div>
+              ${detailsHtml}
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('costs-modal-sum').textContent = formatPln(grandTotal);
+      document.getElementById('costs-modal').classList.remove('hidden');
+    }
+
+    function closeCostsModal() {
+      document.getElementById('costs-modal').classList.add('hidden');
+    }
+
+    let _confirmResolver = null;
+    function askConfirm(message, title = '⚠️ Potwierdź usunięcie') {
+      return new Promise((resolve) => {
+        _confirmResolver = resolve;
+        document.getElementById('confirm-modal-title').textContent = title;
+        document.getElementById('confirm-modal-message').textContent = message;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      });
+    }
+
+    function resolveConfirmModal(accepted) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      const resolver = _confirmResolver;
+      _confirmResolver = null;
+      if (resolver) resolver(!!accepted);
+    }
+
+    const DRIVE_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzYg6PsbrX5mkIURRwy1RIaHjXtc0VijUlkdx4e1juNYwU9XvTFlko6A6ulMF2dWsxacQ/exec';
+    const AUTH_PASSWORD_HASH_SHA256 = '9d4dab58a8be0fe645bba235cbc32890a25e9f507aaefe7ffe76aebd34b655b6';
+    const AUTH_SESSION_KEY = 'moje_trasy_auth_token_v1';
+    const DRIVE_UPDATED_KEY = 'moje_trasy_drive_updated_at_v1';
+    const DRIVE_PENDING_KEY = 'moje_trasy_drive_pending_v1';
+    let DRIVE_SYNC_TOKEN = '';
+    let _appBooted = false;
+    let _drivePushTimer = null;
+    let _driveIsSyncing = false;
+    let _lastDriveUpdatedAt = Number(safeStorage.getItem(DRIVE_UPDATED_KEY) || 0);
+
+    async function sha256Hex(str) {
+      const enc = new TextEncoder().encode(str);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function unlockGateUi() {
+      const gate = document.getElementById('auth-gate');
+      if (gate) gate.classList.add('hidden');
+      const err = document.getElementById('auth-error');
+      if (err) err.classList.add('hidden');
+    }
+
+    function lockApp() {
+      DRIVE_SYNC_TOKEN = '';
+      safeStorage.removeItem(AUTH_SESSION_KEY);
+      try { window.sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
+      const gate = document.getElementById('auth-gate');
+      const inp = document.getElementById('auth-password-input');
+      const err = document.getElementById('auth-error');
+      if (err) err.classList.add('hidden');
+      if (inp) inp.value = '';
+      if (gate) gate.classList.remove('hidden');
+    }
+
+    async function submitAuthLogin(e) {
+      e.preventDefault();
+      const inp = document.getElementById('auth-password-input');
+      const remember = document.getElementById('auth-remember')?.checked;
+      const err = document.getElementById('auth-error');
+      const pwd = (inp?.value || '').trim();
+      if (!pwd) return;
+      const digest = await sha256Hex(pwd);
+      if (digest !== AUTH_PASSWORD_HASH_SHA256) {
+        if (err) err.classList.remove('hidden');
+        return;
+      }
+      DRIVE_SYNC_TOKEN = pwd;
+      try { window.sessionStorage.setItem(AUTH_SESSION_KEY, pwd); } catch (_) {}
+      if (remember) safeStorage.setItem(AUTH_SESSION_KEY, pwd);
+      else safeStorage.removeItem(AUTH_SESSION_KEY);
+      unlockGateUi();
+      if (!_appBooted) bootApp();
+      else syncFromDrive(true);
+    }
+
+    function setDriveStatus(text, tone = 'muted') {
+      const sub = document.getElementById('site-subtitle-display');
+      const btn = document.getElementById('btn-drive-sync');
+      if (btn) {
+        const toneMap = { ok: '☁️ OK', busy: '⏳ Sync', warn: '⚠️ Offline', err: '❌ Błąd', muted: '☁️ Sync' };
+        btn.textContent = toneMap[tone] || '☁️ Sync';
+      }
+      if (sub) {
+        const base = (siteMeta && siteMeta.subtitle) ? siteMeta.subtitle : DEFAULT_SITE_META.subtitle;
+        sub.textContent = `${base} • ${text}`;
+      }
+    }
+
+    function buildDrivePayload() {
+      return { meta: siteMeta, folders, routes, vehicles: VEHICLES, updatedAt: Date.now() };
+    }
+
+    function applyDrivePayload(payload) {
+      if (!payload || typeof payload !== 'object') return false;
+      if (payload.meta) siteMeta = { ...DEFAULT_SITE_META, ...payload.meta };
+      if (Array.isArray(payload.folders) && payload.folders.length > 0) folders = payload.folders;
+      if (payload.vehicles && typeof payload.vehicles === 'object') VEHICLES = normalizeVehiclesData(payload.vehicles);
+      if (Array.isArray(payload.routes)) routes = payload.routes.map(normalizeRoute);
+      ensureVehiclesFromRoutes();
+      if (payload.updatedAt) {
+        _lastDriveUpdatedAt = Number(payload.updatedAt) || Date.now();
+        safeStorage.setItem(DRIVE_UPDATED_KEY, String(_lastDriveUpdatedAt));
+      }
+      applySiteMeta();
+      safeStorage.setItem(STORAGE_KEY, JSON.stringify(routes));
+      safeStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+      safeStorage.setItem(META_KEY, JSON.stringify(siteMeta));
+      safeStorage.setItem(VEHICLES_LIST_KEY, JSON.stringify(VEHICLES));
+      const fuelMap = {};
+      Object.keys(VEHICLES).forEach(k => { fuelMap[k] = VEHICLES[k].fuelConsumption; });
+      safeStorage.setItem(VEHICLE_FUEL_KEY, JSON.stringify(fuelMap));
+      return true;
+    }
+
+    const _origSaveToStorage = saveToStorage;
+    saveToStorage = function() {
+      _origSaveToStorage();
+      scheduleDrivePush();
+    };
+
+    function scheduleDrivePush() {
+      safeStorage.setItem(DRIVE_PENDING_KEY, '1');
+      setDriveStatus('oczekuje na zapis na Drive...', 'busy');
+      clearTimeout(_drivePushTimer);
+      _drivePushTimer = setTimeout(() => { pushToDrive(); }, 800);
+    }
+
+    function fetchDriveJsonp(url, timeoutMs = 12000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__driveCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        let done = false;
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          cleanup();
+          reject(new Error('JSONP timeout'));
+        }, timeoutMs);
+        function cleanup() {
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+        window[cbName] = (data) => {
+          if (done) return;
+          done = true;
+          cleanup();
+          resolve(data);
+        };
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${encodeURIComponent(cbName)}`;
+        script.onerror = () => {
+          if (done) return;
+          done = true;
+          cleanup();
+          reject(new Error('JSONP script error'));
+        };
+        (document.body || document.documentElement).appendChild(script);
+      });
+    }
+
+    async function fetchDriveData() {
+      if (!DRIVE_SYNC_TOKEN) throw new Error('Wymagane zalogowanie');
+      const baseUrl = `${DRIVE_SYNC_URL}?token=${encodeURIComponent(DRIVE_SYNC_TOKEN)}&_t=${Date.now()}`;
+      try {
+        const resp = await fetch(baseUrl, { method: 'GET', cache: 'no-store' });
+        if (resp.ok) return await resp.json();
+      } catch (_) {}
+      return await fetchDriveJsonp(baseUrl);
+    }
+
+    async function pushToDrive() {
+      if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN || _driveIsSyncing) return;
+      _driveIsSyncing = true;
+      setDriveStatus('zapisywanie na Drive...', 'busy');
+      const payload = buildDrivePayload();
+      const bodyStr = JSON.stringify({ token: DRIVE_SYNC_TOKEN, data: payload });
+      try {
+        let saved = false;
+        try {
+          const resp = await fetch(DRIVE_SYNC_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+          });
+          if (resp.ok) {
+            const result = await resp.json();
+            if (result && result.ok) {
+              saved = true;
+              _lastDriveUpdatedAt = Number(result.updatedAt) || payload.updatedAt;
+            } else if (result && result.error) {
+              throw new Error(result.error);
+            }
+          }
+        } catch (fetchErr) {
+          if (String(fetchErr?.message || '').includes('Brak dostępu')) throw fetchErr;
+          await fetch(DRIVE_SYNC_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+          });
+          saved = true;
+          _lastDriveUpdatedAt = payload.updatedAt;
+        }
+        if (saved) {
+          safeStorage.setItem(DRIVE_UPDATED_KEY, String(_lastDriveUpdatedAt));
+          safeStorage.removeItem(DRIVE_PENDING_KEY);
+          setDriveStatus('zapisano na Drive', 'ok');
+        }
+      } catch (err) {
+        setDriveStatus(`błąd zapisu: ${err.message || 'Drive'}`, 'warn');
+      } finally {
+        _driveIsSyncing = false;
+      }
+    }
+
+    async function syncFromDrive(showFeedback = false) {
+      if (!DRIVE_SYNC_URL || _driveIsSyncing) return;
+      _driveIsSyncing = true;
+      setDriveStatus('pobieranie z Drive...', 'busy');
+      try {
+        const data = await fetchDriveData();
+        if (data && !data.error) {
+          const hasRemoteContent = (Array.isArray(data.routes) && data.routes.length > 0) || (Array.isArray(data.folders) && data.folders.length > 0);
+          const pendingLocal = safeStorage.getItem(DRIVE_PENDING_KEY) === '1';
+          if (hasRemoteContent && (!pendingLocal || (Number(data.updatedAt || 0) > _lastDriveUpdatedAt))) {
+            applyDrivePayload(data);
+            safeStorage.removeItem(DRIVE_PENDING_KEY);
+            map._initialFitDone = false;
+            await renderAll();
+            if (showFeedback) showToast('Załadowano najnowszą wersję z Google Drive!');
+          } else if (pendingLocal) {
+            _driveIsSyncing = false;
+            await pushToDrive();
+            return;
+          }
+          setDriveStatus('zsynchronizowano z Drive', 'ok');
+        } else {
+          throw new Error(data?.error || 'Błąd odczytu');
+        }
+      } catch (err) {
+        setDriveStatus(`błąd Drive: ${err.message || 'offline'}`, 'err');
+        if (showFeedback) showToast(`Nie udało się połączyć z Drive: ${err.message || 'błąd'}`);
+      } finally {
+        _driveIsSyncing = false;
+      }
+    }
+
+    function bootApp() {
+      if (_appBooted) return;
+      _appBooted = true;
+      initColorPresets();
+      loadState();
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 150);
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 800);
+      renderAll().then(() => {
+        if (DRIVE_SYNC_TOKEN) syncFromDrive(false);
+      });
+    }
+
+    async function initAuthAndBoot() {
+      let savedPwd = '';
+      try { savedPwd = window.sessionStorage.getItem(AUTH_SESSION_KEY) || ''; } catch (_) {}
+      if (!savedPwd) savedPwd = safeStorage.getItem(AUTH_SESSION_KEY) || '';
+      if (savedPwd) {
+        const digest = await sha256Hex(savedPwd);
+        if (digest === AUTH_PASSWORD_HASH_SHA256) {
+          DRIVE_SYNC_TOKEN = savedPwd;
+          unlockGateUi();
+          bootApp();
+          return;
+        }
+      }
+      const inp = document.getElementById('auth-password-input');
+      if (inp) setTimeout(() => inp.focus(), 100);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAuthAndBoot);
+    else initAuthAndBoot();
+  </script>
+</body>
+</html>
