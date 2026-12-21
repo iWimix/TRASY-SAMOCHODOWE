@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.23.2)</title>
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,35 +11,10 @@
   <meta name="apple-mobile-web-app-title" content="Moje Trasy" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M12 18l13-5 14 5 13-5v33l-13 5-14-5-13 5V18z' fill='%2310b981' fill-opacity='0.2' stroke='%2310b981' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M25 13v33M39 18v33' stroke='%2310b981' stroke-width='2.5' stroke-dasharray='3 3'/%3E%3Ccircle cx='32' cy='28' r='6' fill='%23f43f5e' stroke='%23ffffff' stroke-width='2.5'/%3E%3Cpath d='M32 34v8' stroke='%23f43f5e' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f172a'/%3E%3Cpath d='M36 54l39-15 42 15 39-15v99l-39 15-42-15-39 15V54z' fill='%2310b981' fill-opacity='0.22' stroke='%2310b981' stroke-width='9' stroke-linejoin='round'/%3E%3Cpath d='M75 39v99M117 54v99' stroke='%2310b981' stroke-width='7' stroke-dasharray='9 9'/%3E%3Ccircle cx='96' cy='84' r='18' fill='%23f43f5e' stroke='%23ffffff' stroke-width='7'/%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Moje%20Trasy%20Europy%22%2C%22short_name%22%3A%22Moje%20Trasy%22%2C%22description%22%3A%22Dziennik%20podr%C3%B3%C5%BCy%20samochodowych%20i%20mapa%20wyjazdowa%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2740%27%2520fill%3D%27%25230f172a%27%2F%253E%253Cpath%2520d%3D%27M36%252054l39-15%252042%252015%252039-15v99l-39%252015-42-15-39%252015V54z%27%2520fill%3D%27%252310b981%27%2520fill-opacity%3D%270.22%27%2520stroke%3D%27%252310b981%27%2520stroke-width%3D%279%27%2520stroke-linejoin%3D%27round%27%2F%253E%253Ccircle%2520cx%3D%2796%27%2520cy%3D%2784%27%2520r%3D%2718%27%2520fill%3D%27%2523f43f5e%27%2520stroke%3D%27%2523ffffff%27%2520stroke-width%3D%277%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%2C%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520512%2520512%27%253E%253Crect%2520width%3D%27512%27%2520height%3D%27512%27%2520rx%3D%27100%27%2520fill%3D%27%25230f172a%27%2F%253E%253Cpath%2520d%3D%27M96%2520144l104-40%2520112%252040%2520104-40v264l-104%252040-112-40-104%252040V144z%27%2520fill%3D%27%252310b981%27%2520fill-opacity%3D%270.22%27%2520stroke%3D%27%252310b981%27%2520stroke-width%3D%2724%27%2520stroke-linejoin%3D%27round%27%2F%253E%253Ccircle%2520cx%3D%27256%27%2520cy%3D%27224%27%2520r%3D%2748%27%2520fill%3D%27%2523f43f5e%27%2520stroke%3D%27%2523ffffff%27%2520stroke-width%3D%2718%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Moje%20Trasy%20Europy%22%2C%22short_name%22%3A%22Moje%20Trasy%22%2C%22description%22%3A%22Dziennik%20podr%C3%B3%C5%BCy%20samochodowych%20i%20mapa%20wyjazdowa%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg+xml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520192%2520192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2740%27%2520fill%3D%27%25230f172a%27%2F%253E%253Cpath%2520d%3D%27M36%252054l39-15%252042%252015%252039-15v99l-39%252015-42-15-39%252015V54z%27%2520fill%3D%27%252310b981%27%2520fill-opacity%3D%270.22%27%2520stroke%3D%27%252310b981%27%2520stroke-width%3D%279%27%2520stroke-linejoin%3D%27round%27%2F%253E%253Ccircle%2520cx%3D%2796%27%2520cy%3D%2784%27%2520r%3D%2718%27%2520fill%3D%27%2523f43f5e%27%2520stroke%3D%27%2523ffffff%27%2520stroke-width%3D%277%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg+xml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%2C%7B%22src%22%3A%22data%3Aimage%2Fsvg+xml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520512%2520512%27%253E%253Crect%2520width%3D%27512%27%2520height%3D%27512%27%2520rx%3D%27100%27%2520fill%3D%27%25230f172a%27%2F%253E%253Cpath%2520d%3D%27M96%2520144l104-40%2520112%252040%2520104-40v264l-104%252040-112-40-104%252040V144z%27%2520fill%3D%27%252310b981%27%2520fill-opacity%3D%270.22%27%2520stroke%3D%27%252310b981%27%2520stroke-width%3D%2724%27%2520stroke-linejoin%3D%27round%27%2F%253E%253Ccircle%2520cx%3D%27256%27%2520cy%3D%27224%27%2520r%3D%2748%27%2520fill%3D%27%2523f43f5e%27%2520stroke%3D%27%2523ffffff%27%2520stroke-width%3D%2718%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg+xml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <div id="backups-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 max-h-[90dvh] flex flex-col">
-      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-sm">💾 Automatyczne backupy (Google Drive)</h3>
-          <p class="text-[11px] text-slate-400 mt-0.5">Rotacja 3 kopii: aktualna • -10 zmian • -30 zmian</p>
-        </div>
-        <button type="button" onclick="closeBackupsModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
-      </div>
-      <div class="p-4 space-y-3 text-xs overflow-y-auto custom-scrollbar">
-        <div class="flex items-center justify-between gap-2 p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl">
-          <div>
-            <div class="font-semibold text-indigo-900">Licznik zmian do kolejnej rotacji:</div>
-            <div id="backup-counter-info" class="text-[11px] text-indigo-700 mt-0.5">Zmiana 0 / 5</div>
-          </div>
-          <button type="button" onclick="forceBackupRotationNow()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold cursor-pointer shrink-0">💾 Zrób rotację teraz</button>
-        </div>
-        <div id="backups-modal-list" class="space-y-2.5"></div>
-      </div>
-      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-        <button type="button" onclick="closeBackupsModal()" class="px-4 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Zamknij</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     if (typeof L === 'undefined') {
       var s = document.createElement('script');
@@ -83,6 +58,37 @@
 </head>
 <body class="bg-slate-50 text-slate-800 overflow-hidden flex flex-col md:flex-row h-dvh md:h-screen">
 
+  <div id="backups-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 max-h-[90dvh] flex flex-col">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">💾 Automatyczne backupy (Drive / TRASY_PROJEKT)</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Rotacja 3 kopii: aktualna • -10 zmian • -30 zmian</p>
+        </div>
+        <button type="button" onclick="closeBackupsModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs overflow-y-auto custom-scrollbar">
+        <div class="p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-semibold text-indigo-900">Stan backupów i licznik zmian:</div>
+              <div id="backup-counter-info" class="text-[11px] text-indigo-700 mt-0.5">Zmiana 0</div>
+              <div id="backup-last-summary" class="text-[11px] text-slate-600 mt-0.5">Ostatnia kopia: brak</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="takeSnapshotBackupNow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold cursor-pointer">📸 Zrzut z tej chwili</button>
+            <button type="button" onclick="forceBackupRotationNow()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold cursor-pointer">🔄 Rotacja 3 kopii</button>
+          </div>
+        </div>
+        <div id="backups-modal-list" class="space-y-2.5"></div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeBackupsModal()" class="px-4 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
   <div id="auth-gate" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
       <div class="p-5 bg-slate-900 text-white">
@@ -122,7 +128,7 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="lockApp()" title="Zablokuj stronę (wyloguj)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">🔒 Wyloguj</button>
         <button id="btn-drive-sync" onclick="syncFromDrive(true)" title="Synchronizuj z Dyskiem Google" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">☁️ Sync</button>
-        <button id="btn-backups" onclick="openBackupsModal()" title="Automatyczne backupy na Google Drive (co 5 zmian)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">💾 Backupy</button>
+        <button id="btn-backups" onclick="openBackupsModal()" title="Automatyczne backupy na Google Drive (rotacja 10 / 30 zmian)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">💾 Backupy</button>
         <button onclick="openVehiclesModal()" title="Zarządzaj pojazdami i średnim spalaniem (l/100 km)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">⛽ Auta</button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -393,7 +399,7 @@
         <button onclick="recalculateAllTransitCountries()" id="btn-recalc-transit" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md text-[11px] font-semibold transition cursor-pointer shrink-0">🔄 Przelicz tranzyt na trasach</button>
       </div>
       <div class="px-4 py-2.5 bg-slate-100 border-t border-slate-200 text-[11px] text-slate-500">
-        Zasada zliczania: brane są pod uwagę zarówno kraje z punktów postoju, jak i <strong>kraje tranzytowe na przebiegu trasy</strong> (np. Czechy między Zabrzem a Wiedniem). Wielokrotny pobyt w tym samym kraju podczas 1 wyjazdu liczy się jako <strong>1 wjazd</strong>.
+        Zasada zliczania: brane są pod uwagę zarówno kraje z punktów postoju, jak i <strong>kraje tranzytowe na przebiegu trasy</strong>. Wielokrotny pobyt w tym samym kraju podczas 1 wyjazdu liczy się jako <strong>1 wjazd</strong>.
       </div>
     </div>
   </div>
@@ -898,7 +904,7 @@
     function applySiteMeta() {
       document.getElementById('site-title-display').textContent = siteMeta.title;
       document.getElementById('site-subtitle-display').textContent = siteMeta.subtitle;
-      document.title = siteMeta.title.replace(/^[^\w\sÀ-ž]+\s*/, '') + ' – Dziennik Podróży';
+      document.title = siteMeta.title.replace(/^[^\w\sÀ-ž]+\s*/, '') + ' – Dziennik Podróży (v0.23.2)';
     }
 
     function showToast(msg) {
@@ -1909,7 +1915,7 @@
     }
 
     function exportData() {
-      const payload = { meta: siteMeta, folders, routes, vehicles: VEHICLES };
+      const payload = { meta: siteMeta, folders, routes, vehicles: VEHICLES, backupCounter: _backupChangeCounter, backups: _backupSlots };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1935,6 +1941,8 @@
             if (Array.isArray(parsed.folders) && parsed.folders.length > 0) folders = parsed.folders;
             if (parsed.vehicles) VEHICLES = normalizeVehiclesData(parsed.vehicles);
             if (Array.isArray(parsed.routes)) routes = parsed.routes.map(normalizeRoute);
+            if (typeof parsed.backupCounter === 'number') _backupChangeCounter = parsed.backupCounter;
+            if (Array.isArray(parsed.backups) && parsed.backups.length === 3) _backupSlots = parsed.backups;
           } else {
             throw new Error();
           }
@@ -2401,7 +2409,7 @@
         const parsed = raw ? JSON.parse(raw) : null;
         if (Array.isArray(parsed) && parsed.length === 3) return parsed;
       } catch (_) {}
-      return [null, null, null]; // [0]: aktualna, [1]: sprzed 5 zmian, [2]: sprzed 10 zmian
+      return [null, null, null];
     })();
     let DRIVE_SYNC_TOKEN = '';
     let _appBooted = false;
@@ -2468,7 +2476,7 @@
       }
     }
 
-    function createBackupSnapshotObj() {
+    function createBackupSnapshotObj(snapshotType = 'rotation') {
       const activeRoutes = routes || [];
       const totalKm = activeRoutes.reduce((s, r) => s + (r.distanceKm || 0), 0);
       return {
@@ -2476,6 +2484,7 @@
         changeCounter: _backupChangeCounter,
         routesCount: activeRoutes.length,
         totalKm,
+        snapshotType,
         data: {
           meta: JSON.parse(JSON.stringify(siteMeta)),
           folders: JSON.parse(JSON.stringify(folders)),
@@ -2493,10 +2502,13 @@
     }
 
     async function pushBackupSlotToDrive(slotNum, snapObj) {
-      if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN || !snapObj) return;
+      if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN || !snapObj || !snapObj.data) return;
       const bodyStr = JSON.stringify({
         token: DRIVE_SYNC_TOKEN,
         backupSlot: slotNum,
+        savedAt: snapObj.savedAt,
+        changeCounter: snapObj.changeCounter,
+        snapshotType: snapObj.snapshotType || 'rotation',
         data: { ...snapObj.data, updatedAt: snapObj.savedAt, backupSlot: slotNum }
       });
       try {
@@ -2513,8 +2525,8 @@
       if (!force) {
         _backupChangeCounter += 1;
       }
-      const currentSnap = createBackupSnapshotObj();
-      if (!_backupSlots[0]) {
+      const currentSnap = createBackupSnapshotObj(force ? 'manual-rotation' : 'auto');
+      if (!_backupSlots[0] || !_backupSlots[0].data) {
         _backupSlots[0] = currentSnap;
         saveBackupStateLocal();
         return;
@@ -2535,15 +2547,41 @@
 
         if (DRIVE_SYNC_TOKEN) {
           pushBackupSlotToDrive(1, _backupSlots[0]);
-          if (_backupSlots[1]) pushBackupSlotToDrive(2, _backupSlots[1]);
-          if (_backupSlots[2]) pushBackupSlotToDrive(3, _backupSlots[2]);
+          if (_backupSlots[1]?.data) pushBackupSlotToDrive(2, _backupSlots[1]);
+          if (_backupSlots[2]?.data) pushBackupSlotToDrive(3, _backupSlots[2]);
         }
-        if (force) showToast('Wykonano ręczną rotację 3 backupów na Drive!');
+        if (force) showToast('Wykonano rotację 3 backupów w TRASY_PROJEKT!');
         else showToast(`Auto-backup (#${_backupChangeCounter}): zaktualizowano kopie na Drive.`);
       } else {
-        _backupSlots[0] = currentSnap;
+        _backupSlots[0] = {
+          ..._backupSlots[0],
+          savedAt: currentSnap.savedAt,
+          changeCounter: currentSnap.changeCounter,
+          routesCount: currentSnap.routesCount,
+          totalKm: currentSnap.totalKm,
+          data: currentSnap.data
+        };
         saveBackupStateLocal();
       }
+    }
+
+    function takeSnapshotBackupNow() {
+      const snap = createBackupSnapshotObj('snapshot');
+      if (_backupSlots[0] && _backupSlots[0].data) {
+        _backupSlots[2] = _backupSlots[1] || _backupSlots[2] || null;
+        _backupSlots[1] = _backupSlots[0];
+      }
+      _backupSlots[0] = snap;
+      saveBackupStateLocal();
+
+      if (DRIVE_SYNC_TOKEN) {
+        pushBackupSlotToDrive(1, _backupSlots[0]);
+        if (_backupSlots[1]?.data) pushBackupSlotToDrive(2, _backupSlots[1]);
+        if (_backupSlots[2]?.data) pushBackupSlotToDrive(3, _backupSlots[2]);
+      }
+      scheduleDrivePush();
+      openBackupsModal();
+      showToast('Zrobiono zrzut backupu z aktualnej chwili!');
     }
 
     function formatBackupTime(ts) {
@@ -2555,46 +2593,87 @@
       }
     }
 
+    function formatRelativeTime(ts) {
+      if (!ts) return '';
+      const diffMs = Math.max(0, Date.now() - Number(ts));
+      const sec = Math.floor(diffMs / 1000);
+      if (sec < 60) return 'przed chwilą';
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min} min temu`;
+      const hrs = Math.floor(min / 60);
+      if (hrs < 24) return `${hrs} godz. temu`;
+      const days = Math.floor(hrs / 24);
+      return `${days} dni temu`;
+    }
+
+    function formatVersionsAgo(snap, idx) {
+      if (!snap) return '';
+      const snapCounter = Number(snap.changeCounter);
+      if (!isNaN(snapCounter) && _backupChangeCounter >= snapCounter) {
+        const delta = _backupChangeCounter - snapCounter;
+        if (delta === 0) return '0 zmian temu (aktualny stan)';
+        return `${delta} ${delta === 1 ? 'zmianę' : (delta < 5 ? 'zmiany' : 'zmian')} temu`;
+      }
+      if (idx === 0) return 'aktualny';
+      if (idx === 1) return 'ok. 10 zmian temu';
+      return 'ok. 30 zmian temu';
+    }
+
     function openBackupsModal() {
       const infoEl = document.getElementById('backup-counter-info');
+      const lastSummaryEl = document.getElementById('backup-last-summary');
       const listEl = document.getElementById('backups-modal-list');
+
       const mod10 = _backupChangeCounter % BACKUP_SLOT2_EVERY_N_CHANGES;
       const left10 = mod10 === 0 ? BACKUP_SLOT2_EVERY_N_CHANGES : (BACKUP_SLOT2_EVERY_N_CHANGES - mod10);
       const mod30 = _backupChangeCounter % BACKUP_SLOT3_EVERY_N_CHANGES;
       const left30 = mod30 === 0 ? BACKUP_SLOT3_EVERY_N_CHANGES : (BACKUP_SLOT3_EVERY_N_CHANGES - mod30);
+
       if (infoEl) {
-        infoEl.textContent = `Wykonano ${_backupChangeCounter} zmian • Do kopii -10: ${left10} • Do kopii -30: ${left30}`;
+        infoEl.textContent = `Wykonano zmian: ${_backupChangeCounter} • Do kopii -10: ${left10} • Do kopii -30: ${left30}`;
       }
+
+      const latest = _backupSlots[0];
+      if (lastSummaryEl) {
+        if (latest && latest.savedAt) {
+          lastSummaryEl.textContent = `Ostatnia kopia: ${formatBackupTime(latest.savedAt)} (${formatRelativeTime(latest.savedAt)} • ${formatVersionsAgo(latest, 0)})`;
+        } else {
+          lastSummaryEl.textContent = 'Ostatnia kopia: brak zapisu';
+        }
+      }
+
       const labels = [
-        { slot: 1, title: '1. Aktualna wersja', desc: 'Najnowszy zapisany stan (moje-trasy-backup-1.json)', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-        { slot: 2, title: '2. Wersja sprzed 10 zmian', desc: 'Rotacja co 10 zmian (moje-trasy-backup-2.json)', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
-        { slot: 3, title: '3. Wersja sprzed 30 zmian', desc: 'Rotacja co 30 zmian (moje-trasy-backup-3.json)', badge: 'bg-slate-200 text-slate-800 border-slate-300' }
+        { slot: 1, title: '1. Aktualny zrzut', desc: 'moje-trasy-backup-1.json', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        { slot: 2, title: '2. Kopia -10 zmian', desc: 'moje-trasy-backup-2.json', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+        { slot: 3, title: '3. Kopia -30 zmian', desc: 'moje-trasy-backup-3.json', badge: 'bg-slate-200 text-slate-800 border-slate-300' }
       ];
+
       if (listEl) {
         listEl.innerHTML = labels.map((meta, idx) => {
           const snap = _backupSlots[idx];
-          if (!snap) {
+          if (!snap || !snap.savedAt) {
             return `
-              <div class="p-3 bg-slate-50 border border-dashed border-slate-300 rounded-xl flex items-center justify-between gap-2 opacity-75">
-                <div>
-                  <div class="font-bold text-slate-700">${meta.title}</div>
-                  <div class="text-[10px] text-slate-500">${meta.desc}</div>
-                  <div class="text-[10px] text-slate-400 mt-1">Pusty slot — zapełni się automatycznie po kolejnych zmianach.</div>
-                </div>
+              <div class="p-3 bg-slate-50 border border-dashed border-slate-300 rounded-xl opacity-75">
+                <div class="font-bold text-slate-700">${meta.title}</div>
+                <div class="text-[10px] text-slate-500">${meta.desc}</div>
+                <div class="text-[10px] text-slate-400 mt-1">Pusty slot — zapełni się automatycznie lub po kliknięciu „Zrzut z tej chwili”.</div>
               </div>
             `;
           }
+          const canRestore = !!snap.data;
+          const typeLabel = snap.snapshotType === 'snapshot' ? '📸 Zrzut ręczny' : '⚙️ Auto / rotacja';
           return `
             <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-bold text-slate-900">${meta.title}</span>
                   <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${meta.badge}">🕒 ${formatBackupTime(snap.savedAt)}</span>
+                  <span class="text-[10px] text-slate-500 font-medium">(${formatRelativeTime(snap.savedAt)})</span>
                 </div>
-                <div class="text-[10px] text-slate-500 mt-0.5">${meta.desc}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">${meta.desc} • ${typeLabel} • ${formatVersionsAgo(snap, idx)}</div>
                 <div class="text-[11px] text-slate-700 mt-1">🗺️ Tras: <strong>${snap.routesCount ?? (snap.data?.routes?.length || 0)}</strong> • 🛣️ <strong>${Math.round(snap.totalKm || 0).toLocaleString('pl-PL')} km</strong></div>
               </div>
-              <button type="button" onclick="restoreFromBackupSlot(${idx})" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-indigo-300 text-indigo-700 rounded-lg font-semibold cursor-pointer shrink-0">↩ Przywróć</button>
+              <button type="button" ${canRestore ? '' : 'disabled'} onclick="restoreFromBackupSlot(${idx})" class="px-3 py-1.5 bg-white hover:bg-indigo-50 disabled:opacity-40 border border-indigo-300 text-indigo-700 rounded-lg font-semibold cursor-pointer shrink-0">↩ Przywróć</button>
             </div>
           `;
         }).join('');
@@ -2608,6 +2687,7 @@
 
     function forceBackupRotationNow() {
       rotateBackupsIfNeeded(true);
+      scheduleDrivePush();
       openBackupsModal();
     }
 
@@ -2622,6 +2702,23 @@
       showToast(`Przywrócono backup #${idx + 1}!`);
     }
 
+    function sanitizeBackupsForDrive(slots) {
+      if (!Array.isArray(slots)) return [null, null, null];
+      return [0, 1, 2].map(idx => {
+        const s = slots[idx];
+        if (!s) return null;
+        return {
+          slot: idx + 1,
+          fileName: `moje-trasy-backup-${idx + 1}.json`,
+          savedAt: Number(s.savedAt || 0) || 0,
+          changeCounter: Number(s.changeCounter || 0) || 0,
+          routesCount: Number(s.routesCount ?? s.data?.routes?.length ?? 0) || 0,
+          totalKm: Number(s.totalKm ?? 0) || 0,
+          snapshotType: s.snapshotType || 'rotation'
+        };
+      });
+    }
+
     function buildDrivePayload() {
       return {
         meta: siteMeta,
@@ -2629,7 +2726,7 @@
         routes,
         vehicles: VEHICLES,
         backupCounter: _backupChangeCounter,
-        backups: _backupSlots,
+        backups: sanitizeBackupsForDrive(_backupSlots),
         updatedAt: Date.now()
       };
     }
@@ -2642,10 +2739,20 @@
       if (Array.isArray(payload.routes)) routes = payload.routes.map(normalizeRoute);
       ensureVehiclesFromRoutes();
       if (typeof payload.backupCounter === 'number' && !isNaN(payload.backupCounter)) {
-        _backupChangeCounter = payload.backupCounter;
+        _backupChangeCounter = Math.max(_backupChangeCounter, payload.backupCounter);
       }
       if (Array.isArray(payload.backups) && payload.backups.length === 3) {
-        _backupSlots = payload.backups;
+        _backupSlots = [0, 1, 2].map(idx => {
+          const remote = payload.backups[idx];
+          const local = _backupSlots[idx];
+          if (!remote && !local) return null;
+          if (!remote) return local;
+          if (!local || !local.data) return remote;
+          if ((local.savedAt || 0) >= (remote.savedAt || 0)) {
+            return { ...remote, ...local, data: local.data };
+          }
+          return remote;
+        });
       }
       saveBackupStateLocal();
       if (payload.updatedAt) {
@@ -2758,7 +2865,7 @@
         if (saved) {
           safeStorage.setItem(DRIVE_UPDATED_KEY, String(_lastDriveUpdatedAt));
           safeStorage.removeItem(DRIVE_PENDING_KEY);
-          setDriveStatus('zapisano na Drive', 'ok');
+          setDriveStatus('zapisano w TRASY_PROJEKT', 'ok');
         }
       } catch (err) {
         setDriveStatus(`błąd zapisu: ${err.message || 'Drive'}`, 'warn');
@@ -2781,7 +2888,7 @@
             safeStorage.removeItem(DRIVE_PENDING_KEY);
             map._initialFitDone = false;
             await renderAll();
-            if (showFeedback) showToast('Załadowano najnowszą wersję z Google Drive!');
+            if (showFeedback) showToast('Załadowano najnowszą wersję z TRASY_PROJEKT!');
           } else if (pendingLocal) {
             _driveIsSyncing = false;
             await pushToDrive();
