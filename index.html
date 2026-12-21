@@ -15,6 +15,31 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <div id="backups-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 max-h-[90dvh] flex flex-col">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">💾 Automatyczne backupy (Google Drive)</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Rotacja 3 kopii: aktualna • -10 zmian • -30 zmian</p>
+        </div>
+        <button type="button" onclick="closeBackupsModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs overflow-y-auto custom-scrollbar">
+        <div class="flex items-center justify-between gap-2 p-2.5 bg-indigo-50 border border-indigo-200 rounded-xl">
+          <div>
+            <div class="font-semibold text-indigo-900">Licznik zmian do kolejnej rotacji:</div>
+            <div id="backup-counter-info" class="text-[11px] text-indigo-700 mt-0.5">Zmiana 0 / 5</div>
+          </div>
+          <button type="button" onclick="forceBackupRotationNow()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-semibold cursor-pointer shrink-0">💾 Zrób rotację teraz</button>
+        </div>
+        <div id="backups-modal-list" class="space-y-2.5"></div>
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeBackupsModal()" class="px-4 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     if (typeof L === 'undefined') {
       var s = document.createElement('script');
@@ -97,6 +122,7 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="lockApp()" title="Zablokuj stronę (wyloguj)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">🔒 Wyloguj</button>
         <button id="btn-drive-sync" onclick="syncFromDrive(true)" title="Synchronizuj z Dyskiem Google" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">☁️ Sync</button>
+        <button id="btn-backups" onclick="openBackupsModal()" title="Automatyczne backupy na Google Drive (co 5 zmian)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">💾 Backupy</button>
         <button onclick="openVehiclesModal()" title="Zarządzaj pojazdami i średnim spalaniem (l/100 km)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">⛽ Auta</button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -2363,6 +2389,20 @@
     const AUTH_SESSION_KEY = 'moje_trasy_auth_token_v1';
     const DRIVE_UPDATED_KEY = 'moje_trasy_drive_updated_at_v1';
     const DRIVE_PENDING_KEY = 'moje_trasy_drive_pending_v1';
+    const BACKUP_COUNTER_KEY = 'moje_trasy_backup_change_counter_v1';
+    const BACKUP_SLOTS_KEY = 'moje_trasy_backup_slots_v1';
+    const BACKUP_SLOT2_EVERY_N_CHANGES = 10;
+    const BACKUP_SLOT3_EVERY_N_CHANGES = 30;
+
+    let _backupChangeCounter = Number(safeStorage.getItem(BACKUP_COUNTER_KEY) || 0);
+    let _backupSlots = (() => {
+      try {
+        const raw = safeStorage.getItem(BACKUP_SLOTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed) && parsed.length === 3) return parsed;
+      } catch (_) {}
+      return [null, null, null]; // [0]: aktualna, [1]: sprzed 5 zmian, [2]: sprzed 10 zmian
+    })();
     let DRIVE_SYNC_TOKEN = '';
     let _appBooted = false;
     let _drivePushTimer = null;
@@ -2428,8 +2468,170 @@
       }
     }
 
+    function createBackupSnapshotObj() {
+      const activeRoutes = routes || [];
+      const totalKm = activeRoutes.reduce((s, r) => s + (r.distanceKm || 0), 0);
+      return {
+        savedAt: Date.now(),
+        changeCounter: _backupChangeCounter,
+        routesCount: activeRoutes.length,
+        totalKm,
+        data: {
+          meta: JSON.parse(JSON.stringify(siteMeta)),
+          folders: JSON.parse(JSON.stringify(folders)),
+          routes: JSON.parse(JSON.stringify(routes)),
+          vehicles: JSON.parse(JSON.stringify(VEHICLES))
+        }
+      };
+    }
+
+    function saveBackupStateLocal() {
+      safeStorage.setItem(BACKUP_COUNTER_KEY, String(_backupChangeCounter));
+      try {
+        safeStorage.setItem(BACKUP_SLOTS_KEY, JSON.stringify(_backupSlots));
+      } catch (_) {}
+    }
+
+    async function pushBackupSlotToDrive(slotNum, snapObj) {
+      if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN || !snapObj) return;
+      const bodyStr = JSON.stringify({
+        token: DRIVE_SYNC_TOKEN,
+        backupSlot: slotNum,
+        data: { ...snapObj.data, updatedAt: snapObj.savedAt, backupSlot: slotNum }
+      });
+      try {
+        await fetch(DRIVE_SYNC_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyStr
+        });
+      } catch (_) {}
+    }
+
+    function rotateBackupsIfNeeded(force = false) {
+      if (!force) {
+        _backupChangeCounter += 1;
+      }
+      const currentSnap = createBackupSnapshotObj();
+      if (!_backupSlots[0]) {
+        _backupSlots[0] = currentSnap;
+        saveBackupStateLocal();
+        return;
+      }
+      const hitSlot2 = _backupChangeCounter > 0 && (_backupChangeCounter % BACKUP_SLOT2_EVERY_N_CHANGES === 0);
+      const hitSlot3 = _backupChangeCounter > 0 && (_backupChangeCounter % BACKUP_SLOT3_EVERY_N_CHANGES === 0);
+      const shouldRotate = force || hitSlot2 || hitSlot3;
+
+      if (shouldRotate) {
+        if (force || hitSlot3) {
+          _backupSlots[2] = _backupSlots[1] || _backupSlots[0];
+        }
+        if (force || hitSlot2) {
+          _backupSlots[1] = _backupSlots[0];
+        }
+        _backupSlots[0] = currentSnap;
+        saveBackupStateLocal();
+
+        if (DRIVE_SYNC_TOKEN) {
+          pushBackupSlotToDrive(1, _backupSlots[0]);
+          if (_backupSlots[1]) pushBackupSlotToDrive(2, _backupSlots[1]);
+          if (_backupSlots[2]) pushBackupSlotToDrive(3, _backupSlots[2]);
+        }
+        if (force) showToast('Wykonano ręczną rotację 3 backupów na Drive!');
+        else showToast(`Auto-backup (#${_backupChangeCounter}): zaktualizowano kopie na Drive.`);
+      } else {
+        _backupSlots[0] = currentSnap;
+        saveBackupStateLocal();
+      }
+    }
+
+    function formatBackupTime(ts) {
+      if (!ts) return 'Brak zapisu';
+      try {
+        return new Date(ts).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
+      } catch (_) {
+        return String(ts);
+      }
+    }
+
+    function openBackupsModal() {
+      const infoEl = document.getElementById('backup-counter-info');
+      const listEl = document.getElementById('backups-modal-list');
+      const mod10 = _backupChangeCounter % BACKUP_SLOT2_EVERY_N_CHANGES;
+      const left10 = mod10 === 0 ? BACKUP_SLOT2_EVERY_N_CHANGES : (BACKUP_SLOT2_EVERY_N_CHANGES - mod10);
+      const mod30 = _backupChangeCounter % BACKUP_SLOT3_EVERY_N_CHANGES;
+      const left30 = mod30 === 0 ? BACKUP_SLOT3_EVERY_N_CHANGES : (BACKUP_SLOT3_EVERY_N_CHANGES - mod30);
+      if (infoEl) {
+        infoEl.textContent = `Wykonano ${_backupChangeCounter} zmian • Do kopii -10: ${left10} • Do kopii -30: ${left30}`;
+      }
+      const labels = [
+        { slot: 1, title: '1. Aktualna wersja', desc: 'Najnowszy zapisany stan (moje-trasy-backup-1.json)', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        { slot: 2, title: '2. Wersja sprzed 10 zmian', desc: 'Rotacja co 10 zmian (moje-trasy-backup-2.json)', badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+        { slot: 3, title: '3. Wersja sprzed 30 zmian', desc: 'Rotacja co 30 zmian (moje-trasy-backup-3.json)', badge: 'bg-slate-200 text-slate-800 border-slate-300' }
+      ];
+      if (listEl) {
+        listEl.innerHTML = labels.map((meta, idx) => {
+          const snap = _backupSlots[idx];
+          if (!snap) {
+            return `
+              <div class="p-3 bg-slate-50 border border-dashed border-slate-300 rounded-xl flex items-center justify-between gap-2 opacity-75">
+                <div>
+                  <div class="font-bold text-slate-700">${meta.title}</div>
+                  <div class="text-[10px] text-slate-500">${meta.desc}</div>
+                  <div class="text-[10px] text-slate-400 mt-1">Pusty slot — zapełni się automatycznie po kolejnych zmianach.</div>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-slate-900">${meta.title}</span>
+                  <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${meta.badge}">🕒 ${formatBackupTime(snap.savedAt)}</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-0.5">${meta.desc}</div>
+                <div class="text-[11px] text-slate-700 mt-1">🗺️ Tras: <strong>${snap.routesCount ?? (snap.data?.routes?.length || 0)}</strong> • 🛣️ <strong>${Math.round(snap.totalKm || 0).toLocaleString('pl-PL')} km</strong></div>
+              </div>
+              <button type="button" onclick="restoreFromBackupSlot(${idx})" class="px-3 py-1.5 bg-white hover:bg-indigo-50 border border-indigo-300 text-indigo-700 rounded-lg font-semibold cursor-pointer shrink-0">↩ Przywróć</button>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('backups-modal').classList.remove('hidden');
+    }
+
+    function closeBackupsModal() {
+      document.getElementById('backups-modal').classList.add('hidden');
+    }
+
+    function forceBackupRotationNow() {
+      rotateBackupsIfNeeded(true);
+      openBackupsModal();
+    }
+
+    async function restoreFromBackupSlot(idx) {
+      const snap = _backupSlots[idx];
+      if (!snap || !snap.data) return;
+      const ok = await askConfirm(`Czy na pewno przywrócić stan z kopii #${idx + 1} (${formatBackupTime(snap.savedAt)})? Obecny stan zostanie zapisany w historii Cofnij (↩️).`, '↩ Przywracanie backupu');
+      if (!ok) return;
+      pushHistorySnapshot();
+      await applyHistorySnapshot(snap.data);
+      closeBackupsModal();
+      showToast(`Przywrócono backup #${idx + 1}!`);
+    }
+
     function buildDrivePayload() {
-      return { meta: siteMeta, folders, routes, vehicles: VEHICLES, updatedAt: Date.now() };
+      return {
+        meta: siteMeta,
+        folders,
+        routes,
+        vehicles: VEHICLES,
+        backupCounter: _backupChangeCounter,
+        backups: _backupSlots,
+        updatedAt: Date.now()
+      };
     }
 
     function applyDrivePayload(payload) {
@@ -2439,6 +2641,13 @@
       if (payload.vehicles && typeof payload.vehicles === 'object') VEHICLES = normalizeVehiclesData(payload.vehicles);
       if (Array.isArray(payload.routes)) routes = payload.routes.map(normalizeRoute);
       ensureVehiclesFromRoutes();
+      if (typeof payload.backupCounter === 'number' && !isNaN(payload.backupCounter)) {
+        _backupChangeCounter = payload.backupCounter;
+      }
+      if (Array.isArray(payload.backups) && payload.backups.length === 3) {
+        _backupSlots = payload.backups;
+      }
+      saveBackupStateLocal();
       if (payload.updatedAt) {
         _lastDriveUpdatedAt = Number(payload.updatedAt) || Date.now();
         safeStorage.setItem(DRIVE_UPDATED_KEY, String(_lastDriveUpdatedAt));
@@ -2457,6 +2666,7 @@
     const _origSaveToStorage = saveToStorage;
     saveToStorage = function() {
       _origSaveToStorage();
+      if (!_isApplyingHistory) rotateBackupsIfNeeded(false);
       scheduleDrivePush();
     };
 
