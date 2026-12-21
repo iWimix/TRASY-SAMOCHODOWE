@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.23.2)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.24)</title>
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -54,9 +54,12 @@
     .wp-marker-small:hover { transform: scale(1.2); }
     .map-crosshair { cursor: crosshair !important; }
     .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    /* Ukrywanie elementów edycji w trybie "Tylko do podglądu" */
+    body.view-only .edit-only { display: none !important; }
+    body.edit-mode .view-only-badge { display: none !important; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 overflow-hidden flex flex-col md:flex-row h-dvh md:h-screen">
+<body class="bg-slate-50 text-slate-800 overflow-hidden flex flex-col md:flex-row h-dvh md:h-screen view-only">
 
   <div id="backups-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 max-h-[90dvh] flex flex-col">
@@ -116,24 +119,27 @@
   </div>
 
   <aside id="sidebar" class="w-full md:w-[445px] flex-1 md:flex-none md:h-full bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shadow-lg z-20 shrink-0 min-h-0 overflow-y-auto md:overflow-hidden">
+    <!-- Stały nagłówek bez ołówka do edycji, z przyciskiem Wyloguj po prawej -->
     <div class="px-4 py-3 bg-slate-900 text-white border-b border-slate-800 shrink-0">
       <div class="flex items-center justify-between gap-2">
-        <h1 id="site-title-display" class="text-lg font-bold tracking-tight truncate">🗺️ Moje Trasy Europy</h1>
-        <button onclick="openHeaderModal()" title="Edytuj tytuł i sygnaturę strony" class="text-slate-400 hover:text-white text-xs p-2 md:p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer shrink-0">✏️</button>
+        <h1 id="site-title-display" class="text-lg font-bold tracking-tight truncate">TRASY SAMOCHODOWE</h1>
+        <button onclick="lockApp()" title="Zablokuj stronę (wyloguj)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap shrink-0">🔒 Wyloguj</button>
       </div>
-      <p id="site-subtitle-display" class="text-xs text-slate-400 truncate mt-0.5">Dziennik podróży • foldery lat • wjazdy do krajów</p>
+      <p id="site-subtitle-display" class="text-xs text-slate-400 truncate mt-0.5">Dziennik podróży - zsynchronizowano z TRASY_PROJEKT</p>
     </div>
 
+    <!-- Belka narzędziowa -->
     <div class="px-3 py-2.5 md:py-2 bg-slate-800 text-white border-b border-slate-700 flex items-center justify-between gap-2 shrink-0 flex-wrap sm:flex-nowrap">
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="lockApp()" title="Zablokuj stronę (wyloguj)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">🔒 Wyloguj</button>
+      <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+        <button id="btn-toggle-edit-mode" onclick="toggleEditMode()" title="Przełącz tryb edycji" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-amber-500 transition cursor-pointer whitespace-nowrap">✏️ Edytuj portal</button>
         <button id="btn-drive-sync" onclick="syncFromDrive(true)" title="Synchronizuj z Dyskiem Google" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">☁️ Sync</button>
-        <button id="btn-backups" onclick="openBackupsModal()" title="Automatyczne backupy na Google Drive (rotacja 10 / 30 zmian)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">💾 Backupy</button>
-        <button onclick="openVehiclesModal()" title="Zarządzaj pojazdami i średnim spalaniem (l/100 km)" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">⛽ Auta</button>
+        <button id="btn-backups" onclick="openBackupsModal()" title="Automatyczne backupy na Google Drive (rotacja 10 / 30 zmian)" class="edit-only bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">💾 Backupy</button>
+        <button onclick="openVehiclesModal()" title="Zarządzaj pojazdami i średnim spalaniem (l/100 km)" class="edit-only bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer whitespace-nowrap">⛽ Auta</button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-undo" onclick="undoAction()" disabled title="Cofnij ostatnią zmianę (do 10 kroków)" class="bg-slate-700 hover:bg-slate-600 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 text-xs font-bold px-2.5 py-2 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">↩️</button>
-        <button id="btn-redo" onclick="redoAction()" disabled title="Przywróć cofniętą zmianę" class="bg-slate-700 hover:bg-slate-600 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 text-xs font-bold px-2.5 py-2 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">↪️</button>
+        <span class="view-only-badge text-[10px] font-semibold text-amber-300 bg-amber-900/50 border border-amber-500/40 px-2 py-1 rounded-md whitespace-nowrap">👁️ Tylko podgląd</span>
+        <button id="btn-undo" onclick="undoAction()" disabled title="Cofnij ostatnią zmianę (do 10 kroków)" class="edit-only bg-slate-700 hover:bg-slate-600 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 text-xs font-bold px-2.5 py-2 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">↩️</button>
+        <button id="btn-redo" onclick="redoAction()" disabled title="Przywróć cofniętą zmianę" class="edit-only bg-slate-700 hover:bg-slate-600 disabled:opacity-35 disabled:cursor-not-allowed text-slate-100 text-xs font-bold px-2.5 py-2 md:py-1.5 rounded-lg border border-slate-600 transition cursor-pointer">↪️</button>
       </div>
     </div>
 
@@ -172,7 +178,7 @@
       </div>
     </div>
 
-    <div class="px-3 py-2 bg-white border-b border-slate-200 flex items-center gap-2 shrink-0">
+    <div class="edit-only px-3 py-2 bg-white border-b border-slate-200 flex items-center gap-2 shrink-0">
       <button onclick="openNewRouteEditor()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2.5 md:py-2 rounded-lg shadow transition flex items-center justify-center gap-1.5 cursor-pointer">
         <span>+</span> Dodaj nową trasę
       </button>
@@ -182,8 +188,8 @@
       <div class="px-3 py-2.5 md:py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
         <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Foldery</span>
         <div class="flex items-center gap-2">
-          <button onclick="openNewFolderModal()" class="text-[11px] px-2.5 py-1 md:py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded font-semibold transition cursor-pointer">+ Nowy folder</button>
-          <span class="text-slate-300">|</span>
+          <button onclick="openNewFolderModal()" class="edit-only text-[11px] px-2.5 py-1 md:py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded font-semibold transition cursor-pointer">+ Nowy folder</button>
+          <span class="edit-only text-slate-300">|</span>
           <button onclick="toggleAllFolders(true)" class="text-[11px] px-1 py-0.5 text-indigo-600 hover:underline cursor-pointer">Pokaż</button>
           <button onclick="toggleAllFolders(false)" class="text-[11px] px-1 py-0.5 text-slate-500 hover:underline cursor-pointer">Ukryj</button>
         </div>
@@ -191,7 +197,7 @@
 
       <div id="routes-list" class="md:flex-1 md:overflow-y-auto p-3 space-y-3 custom-scrollbar"></div>
 
-      <div class="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="edit-only p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex gap-2">
           <button onclick="exportData()" class="px-2.5 py-2 md:py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md font-medium text-slate-700 transition cursor-pointer">⬇️ Eksportuj JSON</button>
           <label class="px-2.5 py-2 md:py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-md font-medium text-slate-700 transition cursor-pointer">
@@ -298,7 +304,7 @@
 
   <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[70] flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 max-h-[90dvh] flex flex-col">
-      <div class="p-4 bg-rose-600 text-white flex items-center justify-between">
+      <div id="confirm-modal-header" class="p-4 bg-rose-600 text-white flex items-center justify-between">
         <h3 id="confirm-modal-title" class="font-bold text-sm">⚠️ Potwierdź usunięcie</h3>
         <button type="button" onclick="resolveConfirmModal(false)" class="text-rose-100 hover:text-white cursor-pointer">✕</button>
       </div>
@@ -338,29 +344,6 @@
     </div>
   </div>
 
-  <div id="header-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 max-h-[90dvh] flex flex-col">
-      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
-        <h3 class="font-bold text-sm">✏️ Edytuj nagłówek strony</h3>
-        <button onclick="closeHeaderModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
-      </div>
-      <div class="p-4 space-y-3 text-xs overflow-y-auto">
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Tytuł strony</label>
-          <input type="text" id="input-site-title" placeholder="np. 🗺️ Moje Trasy Europy" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Sygnatura / podpis pod tytułem</label>
-          <input type="text" id="input-site-subtitle" placeholder="np. Dziennik podróży samochodowych" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
-        </div>
-      </div>
-      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button onclick="closeHeaderModal()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 cursor-pointer">Anuluj</button>
-        <button onclick="saveHeaderModal()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">💾 Zapisz</button>
-      </div>
-    </div>
-  </div>
-
   <div id="folder-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 max-h-[90dvh] flex flex-col">
       <div class="p-4 bg-indigo-900 text-white flex items-center justify-between">
@@ -394,7 +377,7 @@
         <button onclick="toggleCountriesModal()" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
       </div>
       <div class="p-4 space-y-2 max-h-[55vh] overflow-y-auto custom-scrollbar" id="countries-modal-body"></div>
-      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+      <div class="edit-only px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
         <span id="transit-recalc-status" class="text-[11px] text-slate-500"></span>
         <button onclick="recalculateAllTransitCountries()" id="btn-recalc-transit" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md text-[11px] font-semibold transition cursor-pointer shrink-0">🔄 Przelicz tranzyt na trasach</button>
       </div>
@@ -532,6 +515,59 @@
     const ZABRZE_COORDS = [50.3249, 18.7857];
     const ZABRZE_ZOOM = 12;
 
+    // Stały nagłówek portalu
+    const FIXED_SITE_TITLE = 'TRASY SAMOCHODOWE';
+    const FIXED_SITE_SUBTITLE = 'Dziennik podróży - zsynchronizowano z TRASY_PROJEKT';
+
+    // Tryb "Tylko do podglądu" (domyślnie aktywny po wejściu i zalogowaniu)
+    let isEditMode = false;
+
+    function applyEditModeUi() {
+      document.body.classList.toggle('edit-mode', isEditMode);
+      document.body.classList.toggle('view-only', !isEditMode);
+      const btn = document.getElementById('btn-toggle-edit-mode');
+      if (btn) {
+        if (isEditMode) {
+          btn.textContent = '👁️ Zakończ edycję';
+          btn.title = 'Wróć do trybu tylko do podglądu';
+          btn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-emerald-500 transition cursor-pointer whitespace-nowrap';
+        } else {
+          btn.textContent = '✏️ Edytuj portal';
+          btn.title = 'Odblokuj edycję tras, folderów i ustawień';
+          btn.className = 'bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-2 md:px-2.5 md:py-1.5 rounded-lg border border-amber-500 transition cursor-pointer whitespace-nowrap';
+        }
+      }
+      if (!isEditMode) {
+        // Zamykamy edytor i menu folderu, jeśli były otwarte
+        openFolderMenuId = null;
+        if (!document.getElementById('view-editor').classList.contains('hidden')) {
+          cancelEditor();
+        }
+      }
+    }
+
+    async function toggleEditMode() {
+      if (!isEditMode) {
+        const ok = await askConfirm(
+          'Portal działa obecnie w trybie „Tylko do podglądu”. Czy na pewno chcesz odblokować możliwość wprowadzania zmian (dodawania, edycji i usuwania tras, folderów oraz pojazdów)?',
+          '✏️ Odblokować tryb edycji?',
+          'Odblokuj edycję',
+          'bg-amber-600',
+          'bg-amber-600 hover:bg-amber-700'
+        );
+        if (!ok) return;
+        isEditMode = true;
+        applyEditModeUi();
+        renderAll();
+        showToast('Tryb edycji został odblokowany.');
+      } else {
+        isEditMode = false;
+        applyEditModeUi();
+        renderAll();
+        showToast('Powrócono do trybu „Tylko do podglądu”.');
+      }
+    }
+
     let _mobileTab = 'routes';
     function setMobileTab(tab) {
       if (tab === 'folders' || tab === 'stats') tab = 'routes';
@@ -619,8 +655,8 @@
     ];
 
     const DEFAULT_SITE_META = {
-      title: '🗺️ Moje Trasy Europy',
-      subtitle: 'Dziennik podróży • foldery lat • wjazdy do krajów'
+      title: FIXED_SITE_TITLE,
+      subtitle: FIXED_SITE_SUBTITLE
     };
 
     const VEHICLE_ICONS = ['🚙', '🚗', '🚘', '🚐', '🏎️', '🚕', '🛻', '🏍️', '🚌', '⚡'];
@@ -730,7 +766,7 @@
     async function applyHistorySnapshot(snap) {
       if (!snap) return;
       _isApplyingHistory = true;
-      siteMeta = JSON.parse(JSON.stringify(snap.meta || DEFAULT_SITE_META));
+      siteMeta = { ...DEFAULT_SITE_META };
       folders = JSON.parse(JSON.stringify(snap.folders || DEFAULT_FOLDERS));
       VEHICLES = JSON.parse(JSON.stringify(snap.vehicles || {}));
       routes = JSON.parse(JSON.stringify(snap.routes || [])).map(normalizeRoute);
@@ -742,7 +778,7 @@
     }
 
     async function undoAction() {
-      if (_undoStack.length === 0) return;
+      if (!isEditMode || _undoStack.length === 0) return;
       const current = cloneSnapshot();
       const prev = _undoStack.pop();
       _redoStack.push(current);
@@ -752,7 +788,7 @@
     }
 
     async function redoAction() {
-      if (_redoStack.length === 0) return;
+      if (!isEditMode || _redoStack.length === 0) return;
       const current = cloneSnapshot();
       const next = _redoStack.pop();
       _undoStack.push(current);
@@ -835,8 +871,7 @@
 
     function loadState() {
       try {
-        const metaRaw = safeStorage.getItem(META_KEY);
-        if (metaRaw) siteMeta = { ...DEFAULT_SITE_META, ...JSON.parse(metaRaw) };
+        siteMeta = { ...DEFAULT_SITE_META };
 
         const fRaw = safeStorage.getItem(FOLDERS_KEY);
         folders = fRaw ? JSON.parse(fRaw) : JSON.parse(JSON.stringify(DEFAULT_FOLDERS));
@@ -902,9 +937,11 @@
     }
 
     function applySiteMeta() {
-      document.getElementById('site-title-display').textContent = siteMeta.title;
-      document.getElementById('site-subtitle-display').textContent = siteMeta.subtitle;
-      document.title = siteMeta.title.replace(/^[^\w\sÀ-ž]+\s*/, '') + ' – Dziennik Podróży (v0.23.2)';
+      const titleEl = document.getElementById('site-title-display');
+      const subEl = document.getElementById('site-subtitle-display');
+      if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
+      if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.24)`;
     }
 
     function showToast(msg) {
@@ -924,35 +961,15 @@
       }
     });
 
-    function openHeaderModal() {
-      document.getElementById('input-site-title').value = siteMeta.title;
-      document.getElementById('input-site-subtitle').value = siteMeta.subtitle;
-      document.getElementById('header-modal').classList.remove('hidden');
-    }
-
-    function closeHeaderModal() {
-      document.getElementById('header-modal').classList.add('hidden');
-    }
-
-    function saveHeaderModal() {
-      const t = document.getElementById('input-site-title').value.trim();
-      const s = document.getElementById('input-site-subtitle').value.trim();
-      pushHistorySnapshot();
-      siteMeta.title = t || DEFAULT_SITE_META.title;
-      siteMeta.subtitle = s;
-      applySiteMeta();
-      saveToStorage();
-      closeHeaderModal();
-      showToast('Zaktualizowano tytuł i sygnaturę strony!');
-    }
-
     function toggleFolderMenu(id, event) {
+      if (!isEditMode) return;
       if (event) event.stopPropagation();
       openFolderMenuId = (openFolderMenuId === id) ? null : id;
       renderAll();
     }
 
     function openNewFolderModal() {
+      if (!isEditMode) return;
       editingFolderId = null;
       openFolderMenuId = null;
       document.getElementById('folder-modal-title').textContent = '📁 Nowy folder';
@@ -963,6 +980,7 @@
     }
 
     function openEditFolderModal(id) {
+      if (!isEditMode) return;
       const folder = folders.find(f => f.id === id);
       if (!folder) return;
       editingFolderId = id;
@@ -980,6 +998,7 @@
     }
 
     function saveFolderModal() {
+      if (!isEditMode) return;
       const name = document.getElementById('input-folder-name').value.trim();
       const color = document.getElementById('input-folder-color').value;
       if (!name) {
@@ -1004,6 +1023,7 @@
     }
 
     function moveFolder(id, direction) {
+      if (!isEditMode) return;
       openFolderMenuId = null;
       const idx = folders.findIndex(f => f.id === id);
       if (idx === -1) return;
@@ -1017,6 +1037,7 @@
     }
 
     async function deleteFolder(id) {
+      if (!isEditMode) return;
       openFolderMenuId = null;
       const folder = folders.find(f => f.id === id);
       if (!folder) return;
@@ -1137,6 +1158,7 @@
     }
 
     async function recalculateAllTransitCountries() {
+      if (!isEditMode) return;
       const btn = document.getElementById('btn-recalc-transit');
       const status = document.getElementById('transit-recalc-status');
       btn.disabled = true;
@@ -1271,7 +1293,7 @@
       const boundsPoints = [];
 
       if (folders.length === 0) {
-        listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Brak folderów. Kliknij <strong>+ Nowy folder</strong>, aby dodać pierwszy.</div>`;
+        listEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">${isEditMode ? 'Brak folderów. Kliknij <strong>+ Nowy folder</strong>, aby dodać pierwszy.' : 'Brak folderów do wyświetlenia.'}</div>`;
       }
 
       for (let fIdx = 0; fIdx < folders.length; fIdx++) {
@@ -1279,7 +1301,7 @@
         const fRoutes = routes.filter(r => r.folderId === folder.id);
         const fColor = folder.color || '#64748b';
         const folderKm = folder.visible ? fRoutes.filter(r => r.visible).reduce((s, r) => s + (r.distanceKm || 0), 0) : 0;
-        const isMenuOpen = openFolderMenuId === folder.id;
+        const isMenuOpen = isEditMode && openFolderMenuId === folder.id;
         const canMoveUp = fIdx > 0;
         const canMoveDown = fIdx < folders.length - 1;
 
@@ -1295,7 +1317,7 @@
             </div>
             <div class="flex items-center gap-1 md:gap-0.5 shrink-0" data-folder-menu-wrap>
               <button onclick="toggleFolderVisibility('${folder.id}')" title="${folder.visible ? 'Ukryj folder i wyłącz ze statystyk' : 'Pokaż folder i włącz do statystyk'}" class="p-2 md:p-1 rounded-lg hover:bg-white/70 transition cursor-pointer text-base leading-none">${folder.visible ? '🐵' : '🙈'}</button>
-              <div class="relative">
+              <div class="edit-only relative">
                 <button onclick="toggleFolderMenu('${folder.id}', event)" title="Opcje folderu" class="px-2.5 py-2 md:px-1.5 md:py-1 rounded-lg hover:bg-white/80 text-slate-600 hover:text-slate-900 transition cursor-pointer text-sm md:text-xs font-bold leading-none">⋮</button>
                 <div class="${isMenuOpen ? '' : 'hidden'} absolute right-0 mt-1 w-48 md:w-44 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-40 text-xs">
                   <button onclick="openEditFolderModal('${folder.id}')" class="w-full text-left px-3 py-2.5 md:py-1.5 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 flex items-center gap-2 cursor-pointer"><span>✏️</span> Edytuj folder</button>
@@ -1350,7 +1372,7 @@
                 </div>
                 <div class="flex flex-col items-end gap-1 shrink-0">
                   ${wp.date ? `<span class="text-[10px] text-slate-400">${escapeHtml(wp.date)}</span>` : ''}
-                  <div class="flex items-center gap-1 md:gap-0.5">
+                  <div class="edit-only flex items-center gap-1 md:gap-0.5">
                     <button type="button" onclick="event.stopPropagation(); openWpModal('${route.id}', ${wpIdx})" title="Szybka edycja punktu" class="text-xs md:text-[10px] text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 p-1.5 md:px-1 md:py-0.5 rounded cursor-pointer">✏️</button>
                     <button type="button" onclick="event.stopPropagation(); deleteRouteWaypoint('${route.id}', ${wpIdx})" title="Usuń ten punkt z trasy" class="text-xs md:text-[10px] text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1.5 md:px-1 md:py-0.5 rounded cursor-pointer">🗑️</button>
                   </div>
@@ -1394,8 +1416,8 @@
               <button type="button" onclick="toggleRouteExpand('${route.id}')" class="px-2 py-1.5 md:py-0.5 text-slate-600 hover:bg-slate-200/60 rounded cursor-pointer text-[10px] font-medium">${isRouteExpanded ? '▲ Zwiń przystanki' : '▼ Rozwiń przystanki'}</button>
               <div class="flex gap-1.5">
                 <button onclick="zoomToRoute('${route.id}')" class="px-2.5 py-1.5 md:px-2 md:py-0.5 text-slate-600 hover:bg-slate-200/60 rounded cursor-pointer">🔍 Pokaż</button>
-                <button onclick="openEditRoute('${route.id}')" class="px-2.5 py-1.5 md:px-2 md:py-0.5 text-indigo-600 hover:bg-indigo-50 rounded font-medium cursor-pointer">✏️ Edytuj</button>
-                <button onclick="deleteRoute('${route.id}')" class="px-2.5 py-1.5 md:px-2 md:py-0.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer">🗑️</button>
+                <button onclick="openEditRoute('${route.id}')" class="edit-only px-2.5 py-1.5 md:px-2 md:py-0.5 text-indigo-600 hover:bg-indigo-50 rounded font-medium cursor-pointer">✏️ Edytuj</button>
+                <button onclick="deleteRoute('${route.id}')" class="edit-only px-2.5 py-1.5 md:px-2 md:py-0.5 text-rose-600 hover:bg-rose-50 rounded cursor-pointer">🗑️</button>
               </div>
             </div>
           `;
@@ -1419,6 +1441,9 @@
                 iconSize: [dim, dim],
                 iconAnchor: [dim / 2, dim / 2]
               });
+              const editBtnHtml = isEditMode
+                ? `<button onclick="openWpModal('${route.id}', ${idx})" class="mt-2 w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-semibold text-xs transition cursor-pointer">✏️ Edytuj ten punkt</button>`
+                : '';
               const popupHtml = `
                 <div class="text-xs space-y-1.5 min-w-[200px]">
                   <div class="font-bold text-sm text-slate-900 flex items-center gap-1.5"><span>${cat.icon}</span> ${idx + 1}. ${escapeHtml(wp.name)}</div>
@@ -1428,7 +1453,7 @@
                   </div>
                   ${wp.date ? `<div class="text-slate-600">📅 Data: <strong>${wp.date}</strong></div>` : ''}
                   ${wp.note ? `<div class="text-slate-600 italic pt-1 border-t border-slate-100">"${escapeHtml(wp.note)}"</div>` : ''}
-                  <button onclick="openWpModal('${route.id}', ${idx})" class="mt-2 w-full py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md font-semibold text-xs transition cursor-pointer">✏️ Edytuj ten punkt</button>
+                  ${editBtnHtml}
                 </div>
               `;
               L.marker([wp.lat, wp.lng], { icon }).bindPopup(popupHtml).addTo(group);
@@ -1485,6 +1510,7 @@
     }
 
     async function deleteRoute(id) {
+      if (!isEditMode) return;
       const ok = await askConfirm('Czy na pewno chcesz usunąć tę trasę?', '🗑️ Usuwanie trasy');
       if (!ok) return;
       pushHistorySnapshot();
@@ -1495,6 +1521,7 @@
     }
 
     function openWpModal(routeId, wpIdx) {
+      if (!isEditMode) return;
       const r = routes.find(x => x.id === routeId);
       if (!r || !r.waypoints[wpIdx]) return;
       const wp = r.waypoints[wpIdx];
@@ -1559,7 +1586,7 @@
     }
 
     function saveWpModal() {
-      if (!activeWpEdit) return;
+      if (!isEditMode || !activeWpEdit) return;
       const r = routes.find(x => x.id === activeWpEdit.routeId);
       if (!r) return;
       const wp = r.waypoints[activeWpEdit.wpIdx];
@@ -1623,6 +1650,7 @@
     }
 
     function openNewRouteEditor() {
+      if (!isEditMode) return;
       if (folders.length === 0) {
         showToast('Najpierw dodaj przynajmniej jeden folder.');
         openNewFolderModal();
@@ -1640,6 +1668,7 @@
     }
 
     function openEditRoute(id) {
+      if (!isEditMode) return;
       const r = routes.find(x => x.id === id);
       if (!r) return;
       editingRouteId = r.id;
@@ -1848,7 +1877,7 @@
     }
 
     map.on('click', async function(e) {
-      if (!mapPickMode) return;
+      if (!isEditMode || !mapPickMode) return;
       const { lat, lng } = e.latlng;
       let label = `Punkt (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
       try {
@@ -1868,6 +1897,7 @@
     });
 
     async function saveRoute() {
+      if (!isEditMode) return;
       const name = document.getElementById('edit-name').value.trim() || 'Nowa trasa';
       const folderId = document.getElementById('edit-folder').value;
       const vehicle = document.getElementById('edit-vehicle').value;
@@ -1927,6 +1957,7 @@
     }
 
     function importData(event) {
+      if (!isEditMode) return;
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1937,7 +1968,6 @@
           if (Array.isArray(parsed)) {
             routes = parsed.map(normalizeRoute);
           } else if (parsed && typeof parsed === 'object') {
-            if (parsed.meta) siteMeta = { ...DEFAULT_SITE_META, ...parsed.meta };
             if (Array.isArray(parsed.folders) && parsed.folders.length > 0) folders = parsed.folders;
             if (parsed.vehicles) VEHICLES = normalizeVehiclesData(parsed.vehicles);
             if (Array.isArray(parsed.routes)) routes = parsed.routes.map(normalizeRoute);
@@ -1961,6 +1991,7 @@
     }
 
     async function clearAllData() {
+      if (!isEditMode) return;
       const ok = await askConfirm('Czy na pewno chcesz wyczyścić wszystkie trasy i przywrócić domyślne foldery?', '🗑️ Czyszczenie danych');
       if (!ok) return;
       pushHistorySnapshot();
@@ -2123,6 +2154,7 @@
     }
 
     function openVehiclesModal() {
+      if (!isEditMode) return;
       initDraftVehiclesStyle();
       const nextIdx = Object.keys(VEHICLES).length;
       _newVehicleIcon = VEHICLE_ICONS[nextIdx % VEHICLE_ICONS.length];
@@ -2139,6 +2171,7 @@
     }
 
     function addVehicleFromModal() {
+      if (!isEditMode) return;
       const nameEl = document.getElementById('new-vehicle-name');
       const fuelEl = document.getElementById('new-vehicle-fuel');
       const name = nameEl.value.trim();
@@ -2170,6 +2203,7 @@
     }
 
     function saveVehiclesModal() {
+      if (!isEditMode) return;
       pushHistorySnapshot();
       Object.keys(VEHICLES).forEach(id => {
         const nameInp = document.getElementById(`veh-name-${id}`);
@@ -2198,6 +2232,7 @@
     }
 
     async function attemptDeleteVehicle(id) {
+      if (!isEditMode) return;
       const veh = VEHICLES[id];
       if (!veh) return;
       const usedRoutes = routes.filter(r => r.vehicle === id);
@@ -2297,6 +2332,7 @@
     });
 
     async function deleteRouteWaypoint(routeId, wpIdx) {
+      if (!isEditMode) return;
       const r = routes.find(x => x.id === routeId);
       if (!r || !r.waypoints || !r.waypoints[wpIdx]) return;
       const wpName = r.waypoints[wpIdx].name || 'ten punkt';
@@ -2376,9 +2412,16 @@
     }
 
     let _confirmResolver = null;
-    function askConfirm(message, title = '⚠️ Potwierdź usunięcie') {
+    function askConfirm(message, title = '⚠️ Potwierdź usunięcie', okLabel = '🗑️ Usuń', headerClass = 'bg-rose-600', okBtnClass = 'bg-rose-600 hover:bg-rose-700') {
       return new Promise((resolve) => {
         _confirmResolver = resolve;
+        const headerEl = document.getElementById('confirm-modal-header');
+        const okBtnEl = document.getElementById('confirm-modal-ok');
+        if (headerEl) headerEl.className = `p-4 ${headerClass} text-white flex items-center justify-between`;
+        if (okBtnEl) {
+          okBtnEl.className = `px-4 py-1.5 ${okBtnClass} text-white rounded-lg font-semibold cursor-pointer`;
+          okBtnEl.textContent = okLabel;
+        }
         document.getElementById('confirm-modal-title').textContent = title;
         document.getElementById('confirm-modal-message').textContent = message;
         document.getElementById('confirm-modal').classList.remove('hidden');
@@ -2432,6 +2475,8 @@
 
     function lockApp() {
       DRIVE_SYNC_TOKEN = '';
+      isEditMode = false;
+      applyEditModeUi();
       safeStorage.removeItem(AUTH_SESSION_KEY);
       try { window.sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
       const gate = document.getElementById('auth-gate');
@@ -2458,21 +2503,19 @@
       try { window.sessionStorage.setItem(AUTH_SESSION_KEY, pwd); } catch (_) {}
       if (remember) safeStorage.setItem(AUTH_SESSION_KEY, pwd);
       else safeStorage.removeItem(AUTH_SESSION_KEY);
+      isEditMode = false;
+      applyEditModeUi();
       unlockGateUi();
       if (!_appBooted) bootApp();
       else syncFromDrive(true);
     }
 
     function setDriveStatus(text, tone = 'muted') {
-      const sub = document.getElementById('site-subtitle-display');
       const btn = document.getElementById('btn-drive-sync');
       if (btn) {
         const toneMap = { ok: '☁️ OK', busy: '⏳ Sync', warn: '⚠️ Offline', err: '❌ Błąd', muted: '☁️ Sync' };
         btn.textContent = toneMap[tone] || '☁️ Sync';
-      }
-      if (sub) {
-        const base = (siteMeta && siteMeta.subtitle) ? siteMeta.subtitle : DEFAULT_SITE_META.subtitle;
-        sub.textContent = `${base} • ${text}`;
+        btn.title = `Synchronizacja z Dyskiem Google: ${text}`;
       }
     }
 
@@ -2566,6 +2609,7 @@
     }
 
     function takeSnapshotBackupNow() {
+      if (!isEditMode) return;
       const snap = createBackupSnapshotObj('snapshot');
       if (_backupSlots[0] && _backupSlots[0].data) {
         _backupSlots[2] = _backupSlots[1] || _backupSlots[2] || null;
@@ -2620,6 +2664,7 @@
     }
 
     function openBackupsModal() {
+      if (!isEditMode) return;
       const infoEl = document.getElementById('backup-counter-info');
       const lastSummaryEl = document.getElementById('backup-last-summary');
       const listEl = document.getElementById('backups-modal-list');
@@ -2686,15 +2731,17 @@
     }
 
     function forceBackupRotationNow() {
+      if (!isEditMode) return;
       rotateBackupsIfNeeded(true);
       scheduleDrivePush();
       openBackupsModal();
     }
 
     async function restoreFromBackupSlot(idx) {
+      if (!isEditMode) return;
       const snap = _backupSlots[idx];
       if (!snap || !snap.data) return;
-      const ok = await askConfirm(`Czy na pewno przywrócić stan z kopii #${idx + 1} (${formatBackupTime(snap.savedAt)})? Obecny stan zostanie zapisany w historii Cofnij (↩️).`, '↩ Przywracanie backupu');
+      const ok = await askConfirm(`Czy na pewno przywrócić stan z kopii #${idx + 1} (${formatBackupTime(snap.savedAt)})? Obecny stan zostanie zapisany w historii Cofnij (↩️).`, '↩ Przywracanie backupu', '↩ Przywróć', 'bg-indigo-600', 'bg-indigo-600 hover:bg-indigo-700');
       if (!ok) return;
       pushHistorySnapshot();
       await applyHistorySnapshot(snap.data);
@@ -2733,7 +2780,7 @@
 
     function applyDrivePayload(payload) {
       if (!payload || typeof payload !== 'object') return false;
-      if (payload.meta) siteMeta = { ...DEFAULT_SITE_META, ...payload.meta };
+      siteMeta = { ...DEFAULT_SITE_META };
       if (Array.isArray(payload.folders) && payload.folders.length > 0) folders = payload.folders;
       if (payload.vehicles && typeof payload.vehicles === 'object') VEHICLES = normalizeVehiclesData(payload.vehicles);
       if (Array.isArray(payload.routes)) routes = payload.routes.map(normalizeRoute);
@@ -2909,6 +2956,8 @@
     function bootApp() {
       if (_appBooted) return;
       _appBooted = true;
+      isEditMode = false;
+      applyEditModeUi();
       initColorPresets();
       loadState();
       syncMobileLayoutForViewport();
