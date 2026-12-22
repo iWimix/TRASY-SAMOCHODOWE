@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.27)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.27.1)</title>
   <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -279,7 +279,7 @@
               <label class="block text-xs font-semibold text-zinc-700 mb-1">Kolor trasy na mapie</label>
               <div class="flex items-center gap-1.5 flex-wrap bg-white border border-zinc-300 rounded-lg px-2 py-1.5">
                 <div id="color-presets" class="flex flex-wrap gap-1 flex-1 min-w-0"></div>
-                <input type="color" id="edit-color" value="#e11d48" class="w-7 h-7 rounded cursor-pointer border border-zinc-300 shrink-0" title="Własny kolor" />
+                <input type="color" id="edit-color" value="#e11d48" oninput="renderDraftPreviewOnMap()" class="w-7 h-7 rounded cursor-pointer border border-zinc-300 shrink-0" title="Własny kolor" />
               </div>
             </div>
           </div>
@@ -661,7 +661,8 @@
       if (!isEditMode) {
         openFolderMenuId = null;
         if (!document.getElementById('view-editor').classList.contains('hidden')) {
-          cancelEditor();
+          clearDraftPreviewLayer();
+      cancelEditor();
         }
       }
     }
@@ -1080,7 +1081,7 @@
       const subEl = document.getElementById('site-subtitle-display');
       if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
       if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
-      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.27)`;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.27.1)`;
     }
 
     function showToast(msg) {
@@ -2360,6 +2361,7 @@
     }
 
     function cancelEditor() {
+      clearDraftPreviewLayer();
       setMapPickMode(false);
       document.getElementById('view-editor').classList.add('hidden');
       document.getElementById('view-list').classList.remove('hidden');
@@ -2370,6 +2372,7 @@
       document.getElementById('edit-points-count').textContent = draftWaypoints.length;
       list.innerHTML = '';
 
+      renderDraftPreviewOnMap();
       if (draftWaypoints.length === 0) {
         list.innerHTML = `<div class="text-xs text-zinc-400 text-center py-6 border border-dashed border-zinc-300 rounded-xl bg-zinc-50/50">Brak punktów. Wyszukaj miasto powyżej lub wskaż je na mapie.</div>`;
         return;
@@ -2400,15 +2403,15 @@
               <button type="button" onclick="removeDraftWp(${idx})" title="Usuń punkt" class="px-2 py-1 bg-white border border-rose-200 text-rose-600 rounded-md hover:bg-rose-50 cursor-pointer">✕</button>
             </div>
           </div>
-          <div>
-            <label class="text-[10px] text-zinc-500 block mb-0.5">Nazwa wyświetlana (opcjonalnie)</label>
-            <input type="text" value="${escapeHtml(wp.displayName || '')}" onchange="updateDraftWp(${idx}, 'displayName', this.value)" class="bg-white border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs w-full" placeholder="Domyślnie: ${escapeHtml(wp.name)}" />
+          <div class="p-2 bg-sky-50/70 border border-sky-200/80 rounded-lg">
+            <label class="text-[10px] font-semibold text-sky-900 block mb-0.5">🏷️ Nazwa wyświetlana (opcjonalnie)</label>
+            <input type="text" value="${escapeHtml(wp.displayName || '')}" onchange="updateDraftWp(${idx}, 'displayName', this.value)" class="bg-white border border-sky-200 rounded-md px-2.5 py-1.5 text-xs w-full text-sky-950 placeholder:text-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400" placeholder="Domyślnie: ${escapeHtml(wp.name)}" />
           </div>
-          <div class="relative">
-            <label class="text-[10px] text-zinc-500 block mb-0.5">Adres / Lokalizacja</label>
+          <div class="relative pt-1 border-t border-dashed border-zinc-200">
+            <label class="text-[10px] text-zinc-500 block mb-0.5">📍 Adres / Lokalizacja</label>
             <div class="flex gap-1.5">
               <input type="text" id="draft-addr-${idx}" value="${escapeHtml(wp.name)}" onchange="updateDraftWp(${idx}, 'name', this.value)" class="flex-1 min-w-0 bg-white border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold" placeholder="Nazwa miejsca, Kraj" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchDraftWpAddress(${idx});}" />
-              <button type="button" onclick="searchDraftWpAddress(${idx})" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-900 text-white rounded-lg text-[10px] font-semibold cursor-pointer shrink-0">Podpowiedzi</button>
+              <button type="button" onclick="searchDraftWpAddress(${idx})" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-900 text-white rounded-lg text-[10px] font-semibold cursor-pointer shrink-0">Szukaj</button>
             </div>
             <div id="draft-addr-results-${idx}" class="hidden mt-1 bg-white border border-zinc-300 rounded-lg shadow-lg max-h-40 overflow-y-auto divide-y divide-zinc-100 text-xs z-30"></div>
           </div>
@@ -2638,6 +2641,44 @@
       }
     }
 
+
+    const draftPreviewLayer = L.layerGroup().addTo(map);
+    function clearDraftPreviewLayer() {
+      try { draftPreviewLayer.clearLayers(); } catch (_) {}
+    }
+    function renderDraftPreviewOnMap() {
+      clearDraftPreviewLayer();
+      const editorEl = document.getElementById('view-editor');
+      if (!editorEl || editorEl.classList.contains('hidden')) return;
+      if (!Array.isArray(draftWaypoints) || draftWaypoints.length === 0) return;
+
+      const color = document.getElementById('edit-color')?.value || '#e11d48';
+      const coords = draftWaypoints.map(w => [w.lat, w.lng]);
+
+      if (coords.length >= 2) {
+        L.polyline(coords, {
+          color,
+          weight: 3.5,
+          opacity: 0.8,
+          dashArray: '6, 8'
+        }).addTo(draftPreviewLayer);
+      }
+
+      draftWaypoints.forEach((wp, idx) => {
+        const cat = CATEGORIES[wp.category] || CATEGORIES.marker;
+        const label = getWaypointDisplayName(wp) || `Punkt ${idx + 1}`;
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="wp-marker-small" style="background:${color}; width:26px; height:26px; font-size:11px; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,0.45);">${idx + 1}</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
+        });
+        L.marker([wp.lat, wp.lng], { icon })
+          .bindTooltip(`${idx + 1}. ${cat.icon} ${escapeHtml(label)}`, { direction: 'top', offset: [0, -10] })
+          .addTo(draftPreviewLayer);
+      });
+    }
+
     let _tempPickMarker = null;
     map.on('click', async function(e) {
       if (!isEditMode || !mapPickMode) return;
@@ -2708,6 +2749,7 @@
       saveToStorage();
       btn.disabled = false;
       status.textContent = '';
+      clearDraftPreviewLayer();
       cancelEditor();
       map._initialFitDone = false;
       await renderAll();
