@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.26.3)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.27)</title>
   <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -64,10 +64,41 @@
     body.view-only .edit-only { display: none !important; }
     body.edit-mode .view-only-badge { display: none !important; }
     .leaflet-popup-content { margin: 10px 12px; max-width: min(300px, calc(100vw - 48px)); }
+
+    #loading-screen {
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #loading-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .loader-ring {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(255,255,255,0.18);
+      border-top-color: #38bdf8;
+      border-radius: 9999px;
+      animation: spin-slow 0.9s linear infinite;
+    }
     * { box-sizing: border-box; }
   </style>
 </head>
 <body class="bg-zinc-100 text-zinc-800 overflow-hidden flex flex-col md:flex-row h-dvh md:h-screen view-only">
+
+  <div id="loading-screen" class="hidden fixed inset-0 z-[120] bg-zinc-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-white">
+    <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl px-8 py-7 shadow-2xl flex flex-col items-center gap-4 max-w-xs w-full text-center">
+      <div class="loader-ring"></div>
+      <div class="space-y-1">
+        <div class="text-base font-bold tracking-tight">TRASY SAMOCHODOWE</div>
+        <div id="loading-screen-status" class="text-xs text-zinc-400">Synchronizacja danych i ładowanie mapy...</div>
+      </div>
+    </div>
+  </div>
 
   <div id="backups-modal" class="hidden fixed inset-0 bg-zinc-950/60 backdrop-blur-[1px] z-[60] flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-zinc-200 max-h-[90dvh] flex flex-col">
@@ -157,7 +188,7 @@
         </div>
         <div class="bg-white p-1.5 rounded-lg border border-zinc-200 shadow-xs">
           <div id="stat-km" class="text-sm font-bold text-zinc-900">0</div>
-          <div id="stat-km-label" class="text-[10px] text-zinc-500 uppercase tracking-wider">km (z podtr.)</div>
+          <div id="stat-km-label" class="text-[10px] text-zinc-500 uppercase tracking-wider">km</div>
         </div>
         <div class="bg-white p-1.5 rounded-lg border border-zinc-200 shadow-xs">
           <div id="stat-stops" class="text-sm font-bold text-zinc-900">0</div>
@@ -488,7 +519,7 @@
       </div>
       <div class="p-4 space-y-3 text-xs overflow-y-auto custom-scrollbar flex-1 min-h-0">
         <blockquote class="p-2.5 bg-zinc-100 border-l-4 border-zinc-700 text-zinc-800 rounded-r-lg text-[11px] leading-relaxed">
-          <strong>Przypis:</strong> Podtrasa zaczyna się i kończy <strong>automatycznie w hotelu</strong> (nie dubluje jego ikony na mapie). Dodajesz tylko punkty pośrednie z własnymi kategoriami. Przebieg rysowany jest <strong>linią przerywaną w kolorze trasy głównej</strong>, a kilometry i spalanie wliczają się do całości.
+          Dodaj punkty wycieczki jednodniowej. Przebieg rysowany jest linią przerywaną w kolorze trasy głównej, a dystans i spalanie wliczają się do ogólnych statystyk.
         </blockquote>
 
         <div id="subtrip-list" class="space-y-2"></div>
@@ -508,10 +539,7 @@
               <input type="date" id="subtrip-date" class="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs" />
             </div>
           </div>
-          <div class="p-2 bg-white border border-zinc-200 rounded-lg text-[10px] text-zinc-600 flex items-center justify-between gap-2">
-            <span>🏨 Start i koniec (automatycznie): <strong id="subtrip-hotel-anchor" class="text-zinc-900"></strong></span>
-            <span class="text-zinc-400 shrink-0">bez duplikatu</span>
-          </div>
+          <div class="hidden"><strong id="subtrip-hotel-anchor"></strong></div>
           <div class="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)_auto] gap-1.5">
             <select id="subtrip-wp-category" class="px-2 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs">
               <option value="viewpoint">📸 Punkt widokowy</option>
@@ -552,7 +580,7 @@
       </div>
       <div id="costs-modal-body" class="p-4 space-y-2.5 max-h-[55vh] overflow-y-auto custom-scrollbar text-xs"></div>
       <div class="p-3 bg-zinc-50 border-t border-zinc-200 flex items-center justify-between text-xs">
-        <span class="text-zinc-500 font-medium">Suma dla widocznych tras (z podtrasami):</span>
+        <span class="text-zinc-500 font-medium">Suma dla widocznych tras:</span>
         <span id="costs-modal-sum" class="font-bold text-sm text-emerald-700">0 zł</span>
       </div>
     </div>
@@ -1052,7 +1080,7 @@
       const subEl = document.getElementById('site-subtitle-display');
       if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
       if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
-      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.26.3)`;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.27)`;
     }
 
     function showToast(msg) {
@@ -1438,7 +1466,7 @@
       document.getElementById('stat-routes').textContent = activeRoutes.length;
       document.getElementById('stat-km').textContent = totalKm.toLocaleString('pl-PL');
       const kmLabelEl = document.getElementById('stat-km-label');
-      if (kmLabelEl) kmLabelEl.textContent = totalSubKm > 0 ? `km (+${totalSubKm})` : 'km';
+      if (kmLabelEl) kmLabelEl.textContent = 'km';
       document.getElementById('stat-stops').textContent = totalStops;
       document.getElementById('stat-entries').textContent = totalEntries;
       document.getElementById('stat-fuel-cost').textContent = formatPln(totalFuelCost);
@@ -1525,26 +1553,28 @@
             const subTripsHtml = subTrips.length > 0
               ? `<div class="mt-2 pl-2.5 border-l-2 space-y-1.5" style="border-color:${escapeHtml(route.color)};">
                   ${subTrips.map((st, stIdx) => {
+                    const letter = String.fromCharCode(97 + (stIdx % 26));
                     const mids = (st.waypoints || []).filter(sw => !sw.isHotelAnchor);
                     const midsChips = mids.map(sw => {
                       const scat = CATEGORIES[sw.category] || CATEGORIES.viewpoint;
                       return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white border border-zinc-200 text-[9px] text-zinc-700">${scat.icon} ${escapeHtml(getWaypointDisplayName(sw))}</span>`;
                     }).join('');
-                    const stLiters = ((Number(st.distanceKm) || 0) / 100) * (veh.fuelConsumption || 0);
                     return `
-                      <div class="p-1.5 rounded bg-white border border-dashed border-zinc-300 text-[10px] ${st.visible === false ? 'opacity-55' : ''}">
-                        <div class="flex items-center justify-between gap-1.5">
-                          <div class="min-w-0">
-                            <span class="font-bold text-zinc-900">┄ 🧭 ${escapeHtml(st.name)}</span>
-                            <span class="text-zinc-500 ml-1">${escapeHtml(st.date || '')} • <strong>${st.distanceKm || 0} km</strong> (${stLiters.toFixed(1)} l)</span>
+                      <div class="p-1.5 rounded bg-white border border-zinc-200 text-[10px] ${st.visible === false ? 'opacity-55' : ''}">
+                        <div class="flex items-start justify-between gap-1.5">
+                          <div class="flex items-start gap-1.5 min-w-0">
+                            <input type="checkbox" ${st.visible !== false ? 'checked' : ''} onchange="event.stopPropagation(); toggleSubtripVisibility('${route.id}', ${wpIdx}, ${stIdx})" onclick="event.stopPropagation();" class="mt-0.5 w-3.5 h-3.5 rounded cursor-pointer accent-zinc-800 shrink-0" title="Pokaż lub ukryj podtrasę na mapie" />
+                            <div class="min-w-0">
+                              <span class="font-bold text-zinc-900">${letter}.</span>
+                              ${st.name ? `<span class="font-semibold text-zinc-900 ml-0.5">${escapeHtml(st.name)}</span>` : ''}
+                              ${st.date ? `<span class="text-zinc-400 ml-1">${escapeHtml(st.date)}</span>` : ''}
+                              ${midsChips ? `<div class="flex flex-wrap gap-1 mt-1">${midsChips}</div>` : ''}
+                            </div>
                           </div>
                           <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="event.stopPropagation(); toggleSubtripVisibility('${route.id}', ${wpIdx}, ${stIdx})" class="px-1.5 py-0.5 rounded bg-zinc-100 hover:bg-zinc-200 text-zinc-700 cursor-pointer">${st.visible !== false ? 'Ukryj' : 'Pokaż'}</button>
                             <button type="button" onclick="event.stopPropagation(); openSubtripModal('${route.id}', ${wpIdx}, ${stIdx})" class="edit-only px-1.5 py-0.5 rounded bg-zinc-100 hover:bg-zinc-200 text-zinc-800 cursor-pointer" title="Edytuj podtrasę">✏️</button>
                           </div>
                         </div>
-                        <div class="text-[9px] text-zinc-400 mt-0.5">🏨 Hotel (start/koniec automatyczny) ┄▶ ${mids.length} pkt. ┄▶ 🏨 Hotel</div>
-                        ${midsChips ? `<div class="flex flex-wrap gap-1 mt-1">${midsChips}</div>` : ''}
                       </div>
                     `;
                   }).join('')}
@@ -1552,7 +1582,7 @@
               : '';
 
             const subTripBtnHtml = canHaveSubTrips
-              ? `<button type="button" onclick="event.stopPropagation(); openSubtripModal('${route.id}', ${wpIdx})" title="Dodaj lub edytuj jednodniową podtrasę w trakcie pobytu (bez noclegów)" class="edit-only mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 text-[10px] font-semibold cursor-pointer">┄ 🧭 Podtrasy (${subTrips.length})</button>`
+              ? `<button type="button" onclick="event.stopPropagation(); openSubtripModal('${route.id}', ${wpIdx})" title="Dodaj lub edytuj podtrasę" class="edit-only mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 text-[10px] font-semibold cursor-pointer">Podtrasy</button>`
               : '';
 
             return `
@@ -1592,11 +1622,11 @@
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${route.color}"></span>
                     <span class="font-semibold text-sm md:text-xs text-zinc-900 truncate">${escapeHtml(route.name)}</span>
                   </div>
-                  <span class="text-[10px] text-zinc-500 font-medium shrink-0">${visibleStopsCount} przyst.${subTripsCount > 0 ? ` • ${subTripsCount} podtr.` : ''}</span>
+                  <span class="text-[10px] text-zinc-500 font-medium shrink-0">${visibleStopsCount} przyst.</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
                   <span class="px-1.5 py-0.5 rounded border font-medium ${veh.badgeBg}">${veh.icon} ${escapeHtml(veh.name)} (${veh.fuelConsumption} l/100)</span>
-                  <span class="text-zinc-600">🛣️ <strong>${routeCosts.totalKm.toLocaleString('pl-PL')} km</strong>${routeCosts.subKm > 0 ? ` <span class="text-zinc-500">(${routeCosts.baseKm} + ${routeCosts.subKm} podtr.)</span>` : ''}</span>
+                  <span class="text-zinc-600">🛣️ <strong>${routeCosts.totalKm.toLocaleString('pl-PL')} km</strong></span>
                   <span class="text-amber-700" title="${escapeHtml(uniqueCountries.join(', '))}">🌍 ${uniqueCountries.length} kr.</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px] text-zinc-600">
@@ -1659,7 +1689,7 @@
               }
 
               const subTripActionHtml = (isEditMode && wp.category === 'hotel' && calculateHotelStayDays(wp) >= 2)
-                ? `<button onclick="openSubtripModal('${route.id}', ${idx})" class="mt-1.5 w-full py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 rounded-md font-semibold text-xs transition cursor-pointer">┄ 🧭 Podtrasy jednodniowe (${(wp.subTrips || []).length})</button>`
+                ? `<button onclick="openSubtripModal('${route.id}', ${idx})" class="mt-1.5 w-full py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 rounded-md font-semibold text-xs transition cursor-pointer">Podtrasy</button>`
                 : '';
 
               const editBtnHtml = isEditMode
@@ -1689,7 +1719,7 @@
               L.marker([wp.lat, wp.lng], { icon }).bindPopup(popupHtml).addTo(group);
 
               if (Array.isArray(wp.subTrips)) {
-                wp.subTrips.forEach(st => {
+                wp.subTrips.forEach((st, stIdx) => {
                   if (st.visible === false) return;
                   const mids = (st.waypoints || []).filter(sw => !sw.isHotelAnchor);
                   const loopWps = buildSubtripLoopWaypoints(wp, mids);
@@ -1701,20 +1731,39 @@
                     opacity: 0.85,
                     dashArray: '6, 6'
                   });
-                  stLine.bindTooltip(`┄ 🧭 Podtrasa: <strong>${escapeHtml(st.name)}</strong> (${escapeHtml(st.date || '')} • ~${st.distanceKm || 0} km)<br/>🏨 Start/koniec: ${escapeHtml(displayName)}`, { sticky: true });
+                  stLine.bindTooltip(`<strong>${escapeHtml(st.name || 'Podtrasa')}</strong>${st.date ? ` (${escapeHtml(st.date)})` : ''}`, { sticky: true });
                   stLine.addTo(group);
 
                   mids.forEach((swp, sIdx) => {
                     const scat = CATEGORIES[swp.category] || CATEGORIES.viewpoint;
+                    const sDisplay = getWaypointDisplayName(swp);
                     const sIcon = L.divIcon({
                       className: '',
                       html: `<div class="subtrip-marker" style="background:${route.color}; width:24px; height:24px;">${scat.icon}</div>`,
                       iconSize: [24, 24],
                       iconAnchor: [12, 12]
                     });
-                    L.marker([swp.lat, swp.lng], { icon: sIcon })
-                      .bindPopup(`<div class="text-xs space-y-1"><strong>┄ 🧭 ${escapeHtml(st.name)}</strong><div class="font-semibold text-zinc-900">${sIdx + 1}. ${escapeHtml(getWaypointDisplayName(swp))}</div><div class="text-[10px] text-zinc-600">${scat.icon} ${escapeHtml(scat.label)}</div><div class="text-[10px] text-zinc-500">🏨 Baza: ${escapeHtml(displayName)} • ${escapeHtml(st.date || '')}</div></div>`)
-                      .addTo(group);
+                    const sEditBtnHtml = isEditMode
+                      ? `<button onclick="openWpModal('${route.id}', ${idx}, ${stIdx}, ${sIdx})" class="mt-2 w-full py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md font-semibold text-xs transition cursor-pointer">✏️ Edytuj ten punkt</button>`
+                      : '';
+                    const sPopupHtml = `
+                      <div class="text-xs space-y-1.5 min-w-[200px] max-w-[260px] break-words">
+                        <div class="font-bold text-sm text-zinc-900 flex items-start gap-1.5">
+                          <span class="shrink-0">${scat.icon}</span>
+                          <span>${sIdx + 1}. ${escapeHtml(sDisplay)}</span>
+                        </div>
+                        ${sDisplay !== swp.name ? `<div class="text-[10px] text-zinc-500">📍 Adres: ${escapeHtml(swp.name)}</div>` : ''}
+                        <div class="text-[11px] text-zinc-500">Podtrasa: <strong class="text-zinc-800">${escapeHtml(st.name || 'Podtrasa')}</strong></div>
+                        <div class="flex flex-wrap gap-1">
+                          <span class="px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 font-medium">${escapeHtml(scat.label)}</span>
+                        </div>
+                        ${swp.date || st.date ? `<div class="text-zinc-700">📅 Data: <strong>${escapeHtml(swp.date || st.date)}</strong></div>` : ''}
+                        ${swp.note ? `<div class="text-zinc-700 bg-zinc-50 border border-zinc-200 rounded-lg p-2 whitespace-pre-line">📝 ${escapeHtml(swp.note)}</div>` : ''}
+                        <div class="text-[10px] text-zinc-400 pt-0.5 border-t border-zinc-100">📍 ${Number(swp.lat).toFixed(4)}, ${Number(swp.lng).toFixed(4)}</div>
+                        ${sEditBtnHtml}
+                      </div>
+                    `;
+                    L.marker([swp.lat, swp.lng], { icon: sIcon }).bindPopup(sPopupHtml).addTo(group);
                   });
                 });
               }
@@ -1899,18 +1948,61 @@
     function renderSubtripDraftWaypoints() {
       const el = document.getElementById('subtrip-draft-wps');
       if (!draftSubtripWaypoints.length) {
-        el.innerHTML = `<div class="text-zinc-400">Brak punktów pośrednich. Dodaj co najmniej 1 punkt (hotel na start i koniec jest dodawany automatycznie).</div>`;
+        el.innerHTML = `<div class="text-zinc-400">Brak punktów. Dodaj co najmniej 1 punkt.</div>`;
         return;
       }
       el.innerHTML = draftSubtripWaypoints.map((w, i) => {
         const cat = CATEGORIES[w.category] || CATEGORIES.viewpoint;
         return `
-          <div class="flex items-center justify-between gap-2 bg-white border border-zinc-200 rounded-lg px-2 py-1">
-            <span class="truncate">${i + 1}. ${cat.icon} <strong>${escapeHtml(getWaypointDisplayName(w))}</strong> <span class="text-zinc-400">(${escapeHtml(cat.label)})</span></span>
-            <button type="button" onclick="draftSubtripWaypoints.splice(${i},1); renderSubtripDraftWaypoints();" class="text-rose-500 cursor-pointer">✕</button>
+          <div class="bg-white border border-zinc-200 rounded-lg p-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-zinc-800">${i + 1}. ${cat.icon} ${escapeHtml(getWaypointDisplayName(w))}</span>
+              <button type="button" onclick="draftSubtripWaypoints.splice(${i},1); renderSubtripDraftWaypoints();" class="text-rose-500 hover:bg-rose-50 px-1.5 py-0.5 rounded cursor-pointer">✕</button>
+            </div>
+            <div class="relative">
+              <div class="flex gap-1.5">
+                <input type="text" id="subtrip-draft-addr-${i}" value="${escapeHtml(w.name || '')}" onchange="draftSubtripWaypoints[${i}].name = this.value;" class="flex-1 min-w-0 px-2 py-1 bg-zinc-50 border border-zinc-300 rounded text-[11px]" placeholder="Lokalizacja / adres" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchSubtripDraftWpAddress(${i});}" />
+                <button type="button" onclick="searchSubtripDraftWpAddress(${i})" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-900 text-white rounded text-[10px] font-semibold cursor-pointer shrink-0">Szukaj</button>
+              </div>
+              <div id="subtrip-draft-addr-results-${i}" class="hidden mt-1 bg-white border border-zinc-300 rounded-lg shadow-lg max-h-36 overflow-y-auto divide-y divide-zinc-100 text-[11px] z-30"></div>
+            </div>
           </div>
         `;
       }).join('');
+    }
+
+    async function searchSubtripDraftWpAddress(idx) {
+      const w = draftSubtripWaypoints[idx];
+      const inp = document.getElementById(`subtrip-draft-addr-${idx}`);
+      const box = document.getElementById(`subtrip-draft-addr-results-${idx}`);
+      const q = (inp?.value || '').trim();
+      if (!w || !q || !box) return;
+      box.classList.remove('hidden');
+      box.innerHTML = `<div class="p-2 text-zinc-500">Szukanie podpowiedzi...</div>`;
+      try {
+        const items = await fetchNominatimSuggestions(q, 5);
+        if (!items?.length) { box.innerHTML = `<div class="p-2 text-zinc-500">Brak podpowiedzi.</div>`; return; }
+        box.innerHTML = '';
+        items.forEach(item => {
+          const info = formatNominatimItem(item);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-2.5 py-1.5 hover:bg-zinc-100 block cursor-pointer';
+          btn.innerHTML = `<div class="font-semibold text-zinc-800">${escapeHtml(info.shortName)}</div><div class="text-[10px] text-zinc-500 truncate">${escapeHtml(info.fullName)}</div>`;
+          btn.onclick = () => {
+            w.name = info.shortName;
+            w.lat = info.lat;
+            w.lng = info.lng;
+            w.country = info.country || '';
+            box.classList.add('hidden');
+            renderSubtripDraftWaypoints();
+            showToast(`Zatwierdzono adres punktu ${idx + 1}`);
+          };
+          box.appendChild(btn);
+        });
+      } catch (_) {
+        box.innerHTML = `<div class="p-2 text-rose-600">Błąd połączenia.</div>`;
+      }
     }
 
     async function searchSubtripAddress() {
@@ -2006,12 +2098,14 @@
     }
 
     /* --- MODAL EDYCJI POJEDYNCZEGO PUNKTU --- */
-    function openWpModal(routeId, wpIdx) {
+    function openWpModal(routeId, wpIdx, stIdx = null, swpIdx = null) {
       if (!isEditMode) return;
       const r = routes.find(x => x.id === routeId);
       if (!r || !r.waypoints[wpIdx]) return;
-      const wp = r.waypoints[wpIdx];
-      activeWpEdit = { routeId, wpIdx, lat: wp.lat, lng: wp.lng, country: wp.country || '' };
+      const isSub = (typeof stIdx === 'number' && typeof swpIdx === 'number');
+      const wp = isSub ? r.waypoints[wpIdx]?.subTrips?.[stIdx]?.waypoints?.[swpIdx] : r.waypoints[wpIdx];
+      if (!wp) return;
+      activeWpEdit = { routeId, wpIdx, stIdx: isSub ? stIdx : null, swpIdx: isSub ? swpIdx : null, lat: wp.lat, lng: wp.lng, country: wp.country || '' };
       document.getElementById('wp-edit-display-name').value = wp.displayName || '';
       document.getElementById('wp-edit-name').value = wp.name || '';
       document.getElementById('wp-edit-addr-results').classList.add('hidden');
@@ -2122,7 +2216,11 @@
       if (!isEditMode || !activeWpEdit) return;
       const r = routes.find(x => x.id === activeWpEdit.routeId);
       if (!r) return;
-      const wp = r.waypoints[activeWpEdit.wpIdx];
+      const isSub = (typeof activeWpEdit.stIdx === 'number' && typeof activeWpEdit.swpIdx === 'number');
+      const wp = isSub
+        ? r.waypoints[activeWpEdit.wpIdx]?.subTrips?.[activeWpEdit.stIdx]?.waypoints?.[activeWpEdit.swpIdx]
+        : r.waypoints[activeWpEdit.wpIdx];
+      if (!wp) return;
       pushHistorySnapshot();
       const cat = document.getElementById('wp-edit-category').value;
       const newName = document.getElementById('wp-edit-name').value.trim() || wp.name;
@@ -2143,17 +2241,28 @@
       wp.hotelCheckOut = document.getElementById('wp-hotel-checkout').value;
 
       if (coordsChanged) {
-        if (r.waypoints.length >= 2) {
-          const geo = await fetchOSRMGeometry(r.waypoints);
-          r.geometry = geo.coordinates;
-          r.distanceKm = geo.distanceKm;
-        }
-        if (wp.category === 'hotel' && Array.isArray(wp.subTrips)) {
-          for (const st of wp.subTrips) {
-            const loopWps = buildSubtripLoopWaypoints(wp, st.waypoints || []);
+        if (isSub) {
+          const hotelWp = r.waypoints[activeWpEdit.wpIdx];
+          const st = hotelWp?.subTrips?.[activeWpEdit.stIdx];
+          if (hotelWp && st) {
+            const loopWps = buildSubtripLoopWaypoints(hotelWp, st.waypoints || []);
             const sgeo = await fetchOSRMGeometry(loopWps);
             st.geometry = sgeo.coordinates;
             st.distanceKm = sgeo.distanceKm;
+          }
+        } else {
+          if (r.waypoints.length >= 2) {
+            const geo = await fetchOSRMGeometry(r.waypoints);
+            r.geometry = geo.coordinates;
+            r.distanceKm = geo.distanceKm;
+          }
+          if (wp.category === 'hotel' && Array.isArray(wp.subTrips)) {
+            for (const st of wp.subTrips) {
+              const loopWps = buildSubtripLoopWaypoints(wp, st.waypoints || []);
+              const sgeo = await fetchOSRMGeometry(loopWps);
+              st.geometry = sgeo.coordinates;
+              st.distanceKm = sgeo.distanceKm;
+            }
           }
         }
       }
@@ -2529,9 +2638,12 @@
       }
     }
 
+    let _tempPickMarker = null;
     map.on('click', async function(e) {
       if (!isEditMode || !mapPickMode) return;
       const { lat, lng } = e.latlng;
+      if (_tempPickMarker) { try { map.removeLayer(_tempPickMarker); } catch (_) {} _tempPickMarker = null; }
+      _tempPickMarker = L.marker([lat, lng]).addTo(map).bindTooltip('Wybrany punkt...', { permanent: true, direction: 'top', offset: [0, -10] }).openTooltip();
       let label = `Punkt (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
       let country = '';
       try {
@@ -2546,6 +2658,7 @@
       const displayInp = document.getElementById('new-wp-display-name');
       const displayName = (displayInp?.value || '').trim();
       addWaypointToDraft(label, lat, lng, displayName, country);
+      if (_tempPickMarker) { try { map.removeLayer(_tempPickMarker); } catch (_) {} _tempPickMarker = null; }
       if (displayInp) displayInp.value = '';
       setMapPickMode(false);
       if (window.innerWidth < 768) {
@@ -3044,7 +3157,7 @@
           let detailsHtml = '';
           if (mode === 'fuel') {
             const veh = getVehicleOrFallback(r.vehicle);
-            const subNote = costs.subKm > 0 ? ` (${costs.baseKm} km + ${costs.subKm} km podtr.)` : '';
+            const subNote = '';
             detailsHtml = `<div class="text-[10px] text-zinc-500 mt-0.5">${veh.icon} ${escapeHtml(veh.name)} (${veh.fuelConsumption} l/100 km) • <strong>${costs.totalKm.toLocaleString('pl-PL')} km</strong>${subNote} • <strong>${costs.fuelLiters.toFixed(1)} l</strong> • ${r.fuelPricePln || 0} zł/l</div>`;
           } else if (mode === 'hotel') {
             const hotels = (r.waypoints || []).filter(w => w.category === 'hotel' && w.hotelCostEnabled);
@@ -3052,7 +3165,7 @@
               ? `<div class="mt-1 space-y-0.5 text-[10px] text-zinc-500">${hotels.map(h => `<div class="flex justify-between gap-2"><span>• ${escapeHtml(getWaypointDisplayName(h))} (${calculateHotelStayDays(h)} ${calculateHotelStayDays(h) === 1 ? 'dzień' : 'dni'} × ${h.hotelRate || 350} zł)</span><span class="font-medium text-zinc-700">${formatPln(calculateWaypointHotelCost(h))}</span></div>`).join('')}</div>`
               : `<div class="text-[10px] text-zinc-400 mt-0.5">Brak noclegów z naliczonym kosztem.</div>`;
           } else {
-            detailsHtml = `<div class="text-[10px] text-zinc-500 mt-0.5">🛣️ ${costs.totalKm.toLocaleString('pl-PL')} km (z podtr.) • ⛽ ${formatPln(costs.fuelCost)} (${costs.fuelLiters.toFixed(1)} l) • 🏨 ${formatPln(costs.hotelCost)}</div>`;
+            detailsHtml = `<div class="text-[10px] text-zinc-500 mt-0.5">🛣️ ${costs.totalKm.toLocaleString('pl-PL')} km • ⛽ ${formatPln(costs.fuelCost)} (${costs.fuelLiters.toFixed(1)} l) • 🏨 ${formatPln(costs.hotelCost)}</div>`;
           }
           return `
             <div class="p-2.5 bg-zinc-50 rounded-lg border border-zinc-200">
@@ -3602,9 +3715,26 @@
       }
     }
 
+
+    function showLoadingScreen(statusText = 'Synchronizacja danych i ładowanie mapy...') {
+      const el = document.getElementById('loading-screen');
+      const st = document.getElementById('loading-screen-status');
+      if (st && statusText) st.textContent = statusText;
+      if (el) {
+        el.classList.remove('hidden', 'fade-out');
+      }
+    }
+    function hideLoadingScreen() {
+      const el = document.getElementById('loading-screen');
+      if (!el) return;
+      el.classList.add('fade-out');
+      setTimeout(() => { el.classList.add('hidden'); }, 380);
+    }
+
     function bootApp() {
       if (_appBooted) return;
       _appBooted = true;
+      showLoadingScreen('Synchronizacja danych i ładowanie mapy...');
       isEditMode = false;
       applyEditModeUi();
       initColorPresets();
@@ -3612,8 +3742,12 @@
       syncMobileLayoutForViewport();
       setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 150);
       setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 800);
-      renderAll().then(() => {
-        if (DRIVE_SYNC_TOKEN) syncFromDrive(false);
+      renderAll().then(async () => {
+        if (DRIVE_SYNC_TOKEN) {
+          await syncFromDrive(false);
+        }
+      }).finally(() => {
+        setTimeout(() => hideLoadingScreen(), 250);
       });
     }
 
