@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.29.3)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.30)</title>
   <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -87,8 +87,7 @@
     }
     * { box-sizing: border-box; }
 
-    /* === MOTYW CIEMNY (html.dark-theme) === */
-    html.dark-theme, html.dark-theme body {
+html.dark-theme, html.dark-theme body {
       background-color: #09090b !important;
       color: #f4f4f5 !important;
     }
@@ -210,8 +209,7 @@
       box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 4px 14px rgba(14, 165, 233, 0.2) !important;
     }
 
-    /* === v0.29.3: Czytelne wyrównanie do lewej, responsywne zawijanie bez ucinania === */
-    .full-wrap-title {
+.full-wrap-title {
       white-space: normal !important;
       overflow-wrap: break-word;
       word-break: break-word;
@@ -238,8 +236,7 @@
       transform: scale(0.96);
     }
 
-    /* === v0.29.3: Markery emoji w raporcie PDF === */
-    .pdf-wp-marker-big {
+.pdf-wp-marker-big {
       display: flex; align-items: center; justify-content: center;
       border-radius: 9999px; color: white; font-size: 11px; line-height: 1;
       border: 2px solid white; box-shadow: 0 1px 4px rgba(0,0,0,0.45);
@@ -255,9 +252,7 @@
       border: 1.5px dashed white; box-shadow: 0 1px 3px rgba(0,0,0,0.4);
     }
 
-
-    /* === v0.29.3: Raport PDF zawsze w wersji jasnej (niezależnie od trybu ciemnego) === */
-    html.dark-theme #pdf-a4-sheet,
+html.dark-theme #pdf-a4-sheet,
     #pdf-a4-sheet {
       background-color: #ffffff !important;
       color: #18181b !important;
@@ -301,8 +296,7 @@
       background-color: #fafafa !important;
     }
 
-    /* === v0.29.3: Generator PDF A4 (1 strona) === */
-    #pdf-a4-sheet {
+#pdf-a4-sheet {
       width: 210mm;
       height: 297mm;
       max-width: 100%;
@@ -410,6 +404,25 @@
         print-color-adjust: exact !important;
       }
     }
+
+html.large-ui {
+      font-size: 18.5px !important;
+    }
+    @media (min-width: 768px) {
+      html.large-ui #sidebar {
+        width: 515px !important;
+      }
+    }
+    html.large-ui .text-\[9px\] { font-size: 11px !important; line-height: 1.3 !important; }
+    html.large-ui .text-\[9\.5px\] { font-size: 11.5px !important; line-height: 1.3 !important; }
+    html.large-ui .text-\[10px\] { font-size: 12px !important; line-height: 1.32 !important; }
+    html.large-ui .text-\[10\.5px\] { font-size: 12.5px !important; line-height: 1.32 !important; }
+    html.large-ui .text-\[11px\] { font-size: 13px !important; line-height: 1.35 !important; }
+    html.large-ui .wp-marker-big { font-size: 17px !important; }
+    html.large-ui .wp-marker-small { font-size: 12.5px !important; }
+    html.large-ui .subtrip-marker { font-size: 11.5px !important; }
+    html.large-ui .leaflet-popup-content { font-size: 13.5px !important; max-width: min(350px, calc(100vw - 40px)) !important; }
+    html.large-ui #pdf-a4-sheet { font-size: 14px; }
   </style>
 </head>
 <body class="bg-zinc-100 text-zinc-800 overflow-hidden flex flex-col md:flex-row h-dvh md:h-screen view-only">
@@ -424,8 +437,7 @@
     </div>
   </div>
 
-  <!-- MODAL GENERATORA PDF (v0.29.3) -->
-  <div id="pdf-modal" class="hidden fixed inset-0 bg-zinc-950/75 backdrop-blur-[2px] z-[80] flex items-center justify-center p-2 sm:p-4">
+<div id="pdf-modal" class="hidden fixed inset-0 bg-zinc-950/75 backdrop-blur-[2px] z-[80] flex items-center justify-center p-2 sm:p-4">
     <div id="pdf-modal-card" class="bg-white rounded-2xl shadow-2xl max-w-[860px] w-full overflow-hidden border border-zinc-200 max-h-[94dvh] flex flex-col">
       <div id="pdf-modal-header" class="px-4 py-3 bg-zinc-900 text-white flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
@@ -434,8 +446,7 @@
         </div>
         <button type="button" onclick="closePdfModal()" class="text-zinc-400 hover:text-white cursor-pointer p-1 shrink-0">✕</button>
       </div>
-      <!-- Pasek ustawień raportu PDF (edytowalny nagłówek + wybór nakładki mapy) -->
-      <div id="pdf-modal-controls" class="px-4 py-2.5 bg-zinc-100 border-b border-zinc-200 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_250px] gap-2.5 text-xs shrink-0">
+<div id="pdf-modal-controls" class="px-4 py-2.5 bg-zinc-100 border-b border-zinc-200 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_250px] gap-2.5 text-xs shrink-0">
         <div class="min-w-0">
           <label for="pdf-title-input" class="block text-[10px] font-bold uppercase tracking-wider text-zinc-600 mb-1">Nagłówek raportu</label>
           <input type="text" id="pdf-title-input" value="TRASY SAMOCHODOWE - RAPORT PODSUMOWUJĄCY" oninput="updatePdfReportTitle(this.value)" placeholder="Wpisz własny tytuł raportu..." class="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
@@ -445,8 +456,8 @@
           <select id="pdf-basemap-select" onchange="setPdfMapLayer(this.value)" class="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs font-medium text-zinc-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
             <option value="osm">OpenStreetMap</option>
             <option value="google_maps">Google Maps</option>
-            <option value="google_sat">Google Satelita</option>
-            <option value="esri_sat">Satelitarna wysokiej rozdzielczości (Esri)</option>
+            <option value="google_sat">Mapa satelitarna (Google)</option>
+            <option value="esri_sat">Mapa satelitarna (Esri)</option>
           </select>
         </div>
       </div>
@@ -455,7 +466,7 @@
           <div class="flex items-start justify-between gap-3 border-b-2 border-zinc-900 pb-2 shrink-0">
             <div class="min-w-0">
               <div id="pdf-report-title-display" class="text-base font-extrabold tracking-tight text-zinc-900 full-wrap-text">TRASY SAMOCHODOWE - RAPORT PODSUMOWUJĄCY</div>
-              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.29.3)</div>
+              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.30)</div>
             </div>
             <div class="text-right text-[9.5px] text-zinc-600 shrink-0">
               <div><strong>Wygenerowano:</strong> <span id="pdf-generated-at"></span></div>
@@ -605,8 +616,9 @@
         <h1 id="site-title-display" class="text-[15px] sm:text-base font-bold tracking-tight whitespace-nowrap truncate min-w-0">TRASY SAMOCHODOWE</h1>
       </div>
       <p id="site-subtitle-display" class="text-[10.5px] sm:text-[11px] text-zinc-400 whitespace-nowrap truncate leading-tight">Dziennik podróży - zsynchronizowano z TRASY_PROJEKT</p>
-      <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+      <div class="grid grid-cols-3 gap-1.5 pt-0.5">
         <button id="btn-theme-toggle" type="button" onclick="toggleTheme()" title="Przełącz motyw (jasny / ciemny)" class="w-full flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-semibold px-2 py-1 rounded-md border border-zinc-700 transition cursor-pointer whitespace-nowrap">🌙 Ciemny</button>
+        <button id="btn-ui-size-toggle" type="button" onclick="toggleUiSize()" title="Przełącz rozmiar interfejsu (standardowy / duży)" class="w-full flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-semibold px-2 py-1 rounded-md border border-zinc-700 transition cursor-pointer whitespace-nowrap">🔍 Duży UI</button>
         <button type="button" onclick="lockApp()" title="Zablokuj stronę (wyloguj)" class="w-full flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-semibold px-2 py-1 rounded-md border border-zinc-700 transition cursor-pointer whitespace-nowrap">🔒 Wyloguj</button>
       </div>
     </div>
@@ -768,10 +780,11 @@
   <main id="map-panel" class="hidden md:block flex-1 relative md:h-full min-h-0">
     <div id="map"></div>
 
-    <div id="mobile-pick-banner" class="hidden fixed top-3 left-3 right-3 md:left-auto md:right-14 md:w-auto z-[450] bg-zinc-900/95 text-white px-3.5 py-2.5 rounded-xl shadow-xl border border-zinc-700 flex items-center justify-between gap-3 text-xs">
-      <span class="font-medium">📍 Dotknij mapy, aby dodać punkt</span>
+    <div id="mobile-pick-banner" class="hidden fixed top-3 left-3 right-3 md:left-auto md:right-14 md:w-auto z-[450] bg-zinc-900/95 text-white px-3.5 py-2.5 rounded-xl shadow-xl border border-zinc-700 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+      <span id="mobile-pick-banner-text" class="font-medium">📍 Kliknij na mapie, aby wskazać lokalizację</span>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="cancelMapPickAndReturn()" class="px-2.5 py-1 bg-white text-zinc-900 font-semibold rounded-lg cursor-pointer">↩ Edytor</button>
+        <button type="button" id="btn-apply-map-pick" onclick="applyPendingMapPick()" class="hidden px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg cursor-pointer">✓ Zastosuj zmiany</button>
+        <button type="button" onclick="cancelMapPickAndReturn()" class="px-2.5 py-1 bg-white text-zinc-900 font-semibold rounded-lg cursor-pointer">✕ Anuluj</button>
       </div>
     </div>
 
@@ -893,6 +906,7 @@
           <div class="flex gap-1.5">
             <input type="text" id="wp-edit-name" placeholder="Wpisz adres, aby wyszukać podpowiedzi..." class="flex-1 min-w-0 px-3 py-2 border border-zinc-300 rounded-lg text-sm" oninput="scheduleWpModalSearch()" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchWpModalAddress();}" />
             <button type="button" onclick="searchWpModalAddress()" class="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg text-xs font-semibold cursor-pointer shrink-0">Szukaj</button>
+            <button type="button" onclick="startWpModalMapPick()" title="Wskaż nową lokalizację punktu na mapie" class="px-2.5 py-2 bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 rounded-lg text-xs font-semibold cursor-pointer shrink-0">📍 Wskaż</button>
           </div>
           <div id="wp-edit-addr-results" class="hidden mt-1 bg-white border border-zinc-300 rounded-lg shadow-lg max-h-44 overflow-y-auto divide-y divide-zinc-100 text-xs z-30"></div>
         </div>
@@ -998,7 +1012,10 @@
               <input type="text" id="subtrip-search" placeholder="Punkt pośredni (np. Sintra, Cascais)..." class="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchSubtripAddress();}" />
               <div id="subtrip-search-results" class="hidden mt-1 bg-white border border-zinc-300 rounded-lg shadow-lg max-h-36 overflow-y-auto divide-y divide-zinc-100 text-xs z-30"></div>
             </div>
-            <button type="button" onclick="searchSubtripAddress()" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg text-xs font-semibold cursor-pointer shrink-0">Szukaj</button>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" onclick="searchSubtripAddress()" class="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg text-xs font-semibold cursor-pointer shrink-0">Szukaj</button>
+              <button type="button" onclick="startSubtripMapPick('add')" title="Wskaż nowy punkt na mapie" class="px-2.5 py-1.5 bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 rounded-lg text-xs font-semibold cursor-pointer shrink-0">📍 Wskaż</button>
+            </div>
           </div>
           <div id="subtrip-draft-wps" class="space-y-1 text-[11px]"></div>
           <div class="flex justify-end">
@@ -1110,6 +1127,31 @@
       applyTheme(next);
     }
 
+    const UI_SIZE_KEY = 'moje_trasy_ui_size_v1';
+    function applyUiSize(size) {
+      const isLarge = size === 'large';
+      document.documentElement.classList.toggle('large-ui', isLarge);
+      const btn = document.getElementById('btn-ui-size-toggle');
+      if (btn) {
+        btn.textContent = isLarge ? '🔎 Normalny' : '🔍 Duży UI';
+        btn.title = isLarge ? 'Przywróć standardowy rozmiar interfejsu' : 'Powiększ czcionki i elementy interfejsu';
+      }
+      setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+    }
+
+    function initUiSize() {
+      const saved = safeStorage.getItem(UI_SIZE_KEY);
+      applyUiSize(saved === 'large' ? 'large' : 'normal');
+    }
+
+    function toggleUiSize() {
+      const isLarge = document.documentElement.classList.contains('large-ui');
+      const next = isLarge ? 'normal' : 'large';
+      safeStorage.setItem(UI_SIZE_KEY, next);
+      applyUiSize(next);
+      showToast(next === 'large' ? 'Włączono większy rozmiar interfejsu.' : 'Przywrócono standardowy rozmiar interfejsu.');
+    }
+
     const ZABRZE_ZOOM = 12;
 
     const FIXED_SITE_TITLE = 'TRASY SAMOCHODOWE';
@@ -1122,8 +1164,7 @@
       return (wp.displayName && String(wp.displayName).trim()) || wp.name || '';
     }
 
-    /* === Reset widoku do ustawień domyślnych po kliknięciu w ikonę === */
-    function resetToDefaultView() {
+function resetToDefaultView() {
       openFolderMenuId = null;
       setMapPickMode(false);
       clearDraftPreviewLayer();
@@ -1377,6 +1418,9 @@
     let activeSubtripCtx = null;
     let editingSubtripIdx = null;
     let draftSubtripWaypoints = [];
+    let _subtripMapPickTarget = null;
+    let _wpModalMapPickActive = false;
+    let _draftWpMapPickIdx = null;
     let _reassignTargetVehicleId = null;
     let _undoStack = [];
     let _redoStack = [];
@@ -1387,8 +1431,7 @@
     let _newVehicleIcon = VEHICLE_ICONS[0];
     let _newVehicleColorId = VEHICLE_COLOR_VARIANTS[0].id;
 
-    /* === v0.29.3: Logika generatora PDF (1 strona A4) === */
-    let _pdfMapInstance = null;
+let _pdfMapInstance = null;
     let _pdfBaseLayer = null;
     let _pdfMapLayerGroup = null;
     const DEFAULT_PDF_TITLE = 'TRASY SAMOCHODOWE - RAPORT PODSUMOWUJĄCY';
@@ -1591,6 +1634,7 @@
         });
       });
 
+      _pdfBoundsPts = boundsPts.slice();
       if (boundsPts.length > 0) {
         _pdfMapInstance.fitBounds(boundsPts, { padding: [22, 22] });
       } else {
@@ -1603,11 +1647,62 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    let _pdfBoundsPts = [];
     function printPdfReport() {
-      if (_pdfMapInstance) {
-        try { _pdfMapInstance.invalidateSize(); } catch (_) {}
+      const sheet = document.getElementById('pdf-a4-sheet');
+      const mapEl = document.getElementById('pdf-map');
+      const prevSheetStyle = sheet ? sheet.getAttribute('style') || '' : '';
+      const prevMaxW = sheet ? sheet.style.maxWidth : '';
+      const prevMinW = sheet ? sheet.style.minWidth : '';
+      const prevW = sheet ? sheet.style.width : '';
+
+      if (sheet) {
+        sheet.style.maxWidth = 'none';
+        sheet.style.minWidth = '210mm';
+        sheet.style.width = '210mm';
       }
-      setTimeout(() => { window.print(); }, 250);
+      if (mapEl) {
+        mapEl.style.width = '100%';
+        mapEl.style.height = '100%';
+      }
+
+      if (_pdfMapInstance) {
+        try {
+          _pdfMapInstance.invalidateSize({ animate: false, pan: false });
+          if (_pdfBoundsPts.length > 0) {
+            _pdfMapInstance.fitBounds(_pdfBoundsPts, { padding: [22, 22], animate: false });
+          } else {
+            _pdfMapInstance.setView(ZABRZE_COORDS, 5, { animate: false });
+          }
+        } catch (_) {}
+      }
+
+      const restoreSheet = () => {
+        if (sheet) {
+          sheet.style.maxWidth = prevMaxW;
+          sheet.style.minWidth = prevMinW;
+          sheet.style.width = prevW;
+          if (!prevSheetStyle) sheet.removeAttribute('style');
+        }
+        if (_pdfMapInstance) {
+          try {
+            _pdfMapInstance.invalidateSize({ animate: false, pan: false });
+            if (_pdfBoundsPts.length > 0) {
+              _pdfMapInstance.fitBounds(_pdfBoundsPts, { padding: [22, 22], animate: false });
+            }
+          } catch (_) {}
+        }
+        window.removeEventListener('afterprint', restoreSheet);
+      };
+      window.addEventListener('afterprint', restoreSheet);
+
+setTimeout(() => {
+        if (_pdfMapInstance) {
+          try { _pdfMapInstance.invalidateSize({ animate: false, pan: false }); } catch (_) {}
+        }
+        window.print();
+        setTimeout(restoreSheet, 1500);
+      }, 650);
     }
 
     function cloneSnapshot() {
@@ -1833,7 +1928,7 @@
       const subEl = document.getElementById('site-subtitle-display');
       if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
       if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
-      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.29.3)`;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.30)`;
     }
 
     function showToast(msg) {
@@ -2246,12 +2341,12 @@
         folderEl.className = `rounded-xl border border-zinc-200 shadow-xs relative ${folder.visible ? '' : 'opacity-65'}`;
         folderEl.innerHTML = `
           <div class="px-3.5 py-2.5 md:px-3 md:py-2 flex items-start justify-between gap-2 select-none rounded-t-xl ${folder.expanded ? '' : 'rounded-b-xl'} bg-zinc-100/90 border-b border-zinc-200" style="${folder.expanded ? '' : 'border-bottom: none;'}">
-            <div class="flex items-start gap-2 cursor-pointer flex-1 min-w-0 py-0.5" onclick="toggleFolderExpand('${folder.id}')">
-              <span class="text-xs text-zinc-500 shrink-0 mt-0.5">${folder.expanded ? '▾' : '▸'}</span>
-              <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style="background:${fColor}"></span>
-              <div class="min-w-0 flex-1 text-left leading-snug">
-                <span class="font-bold text-sm text-zinc-900">${escapeHtml(folder.name)}</span>
-                <span class="text-[11px] text-zinc-500 font-normal ml-1 whitespace-nowrap">(trasy: ${fRoutes.length}${folder.visible && fRoutes.length ? ` • ${folderKm.toLocaleString('pl-PL')} km` : ''})</span>
+            <div class="flex items-center gap-2 cursor-pointer flex-1 min-w-0 py-0.5" onclick="toggleFolderExpand('${folder.id}')">
+              <span class="text-xs text-zinc-500 shrink-0">${folder.expanded ? '▾' : '▸'}</span>
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${fColor}"></span>
+              <div class="min-w-0 flex-1 flex flex-wrap items-center justify-start text-left gap-x-1.5 leading-normal">
+                <span class="font-bold text-sm text-zinc-900 leading-normal">${escapeHtml(folder.name)}</span>
+                <span class="text-[11px] text-zinc-500 font-normal whitespace-nowrap leading-normal">(trasy: ${fRoutes.length}${folder.visible && fRoutes.length ? ` • ${folderKm.toLocaleString('pl-PL')} km` : ''})</span>
               </div>
             </div>
             <div class="flex items-center gap-1 md:gap-0.5 shrink-0 pt-0.5" data-folder-menu-wrap>
@@ -2726,6 +2821,7 @@
               <div class="flex gap-1.5">
                 <input type="text" id="subtrip-draft-addr-${i}" value="${escapeHtml(w.name || '')}" onchange="draftSubtripWaypoints[${i}].name = this.value;" class="flex-1 min-w-0 px-2 py-1 bg-zinc-50 border border-zinc-300 rounded text-[11px]" placeholder="Lokalizacja / adres" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchSubtripDraftWpAddress(${i});}" />
                 <button type="button" onclick="searchSubtripDraftWpAddress(${i})" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-900 text-white rounded text-[10px] font-semibold cursor-pointer shrink-0">Szukaj</button>
+                <button type="button" onclick="startSubtripMapPick('edit', ${i})" title="Wskaż nową lokalizację punktu na mapie" class="px-2 py-1 bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 rounded text-[10px] font-semibold cursor-pointer shrink-0">📍 Wskaż</button>
               </div>
               <div id="subtrip-draft-addr-results-${i}" class="hidden mt-1 bg-white border border-zinc-300 rounded-lg shadow-lg max-h-36 overflow-y-auto divide-y divide-zinc-100 text-[11px] z-30"></div>
             </div>
@@ -3173,6 +3269,7 @@
             <div class="flex gap-1.5">
               <input type="text" id="draft-addr-${idx}" value="${escapeHtml(wp.name)}" onchange="updateDraftWp(${idx}, 'name', this.value)" class="flex-1 min-w-0 bg-white border border-zinc-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold" placeholder="Nazwa miejsca, Kraj" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchDraftWpAddress(${idx});}" />
               <button type="button" onclick="searchDraftWpAddress(${idx})" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-900 text-white rounded-lg text-[10px] font-semibold cursor-pointer shrink-0">Szukaj</button>
+              <button type="button" onclick="startDraftWpMapPick(${idx})" title="Wskaż nową lokalizację punktu na mapie" class="px-2.5 py-1.5 bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 rounded-lg text-[10px] font-semibold cursor-pointer shrink-0">📍 Wskaż</button>
             </div>
             <div id="draft-addr-results-${idx}" class="hidden mt-1 bg-white border border-zinc-300 rounded-lg shadow-lg max-h-40 overflow-y-auto divide-y divide-zinc-100 text-xs z-30"></div>
           </div>
@@ -3369,7 +3466,16 @@
       showToast(`Dodano punkt: ${displayName || name}`);
     }
 
-    function toggleMapPickMode() { setMapPickMode(!mapPickMode); }
+    function toggleMapPickMode() {
+      const next = !mapPickMode;
+      if (next) {
+        resetAllMapPickTargets();
+        updateMapPickBanner('📍 Kliknij na mapie, aby dodać nowy punkt do trasy', false);
+      } else {
+        resetAllMapPickTargets();
+      }
+      setMapPickMode(next);
+    }
     function setMapPickMode(active) {
       mapPickMode = active;
       const btn = document.getElementById('btn-map-pick');
@@ -3392,8 +3498,146 @@
       }
     }
 
+    let _pendingMapPick = null;
+
+    function updateMapPickBanner(text, showApply = false) {
+      const textEl = document.getElementById('mobile-pick-banner-text');
+      const applyBtn = document.getElementById('btn-apply-map-pick');
+      if (textEl && text) textEl.textContent = text;
+      if (applyBtn) applyBtn.classList.toggle('hidden', !showApply);
+    }
+
+    function clearTempPickMarker() {
+      if (_tempPickMarker) {
+        try { map.removeLayer(_tempPickMarker); } catch (_) {}
+        _tempPickMarker = null;
+      }
+    }
+
+    function resetAllMapPickTargets() {
+      _wpModalMapPickActive = false;
+      _draftWpMapPickIdx = null;
+      _subtripMapPickTarget = null;
+      _pendingMapPick = null;
+      clearTempPickMarker();
+      updateMapPickBanner('📍 Kliknij na mapie, aby wskazać lokalizację', false);
+    }
+
+    function startSubtripMapPick(mode, idx = null) {
+      if (!isEditMode || !activeSubtripCtx) return;
+      resetAllMapPickTargets();
+      _subtripMapPickTarget = { mode, idx };
+      document.getElementById('subtrip-modal')?.classList.add('hidden');
+      setMapPickMode(true);
+      updateMapPickBanner(mode === 'edit' ? `📍 Kliknij na mapie: punkt ${idx + 1} podtrasy` : '📍 Kliknij na mapie: nowy punkt podtrasy', false);
+      showToast(mode === 'edit' ? 'Kliknij na mapie, aby zmienić lokalizację punktu.' : 'Kliknij na mapie, aby dodać punkt podtrasy.');
+    }
+
+    function startWpModalMapPick() {
+      if (!isEditMode || !activeWpEdit) return;
+      resetAllMapPickTargets();
+      _wpModalMapPickActive = true;
+      const r = routes.find(x => x.id === activeWpEdit.routeId);
+      const isSub = (typeof activeWpEdit.stIdx === 'number' && typeof activeWpEdit.swpIdx === 'number');
+      const wp = isSub
+        ? r?.waypoints?.[activeWpEdit.wpIdx]?.subTrips?.[activeWpEdit.stIdx]?.waypoints?.[activeWpEdit.swpIdx]
+        : r?.waypoints?.[activeWpEdit.wpIdx];
+      const wpLabel = getWaypointDisplayName(wp) || `Punkt ${(activeWpEdit.wpIdx ?? 0) + 1}`;
+      document.getElementById('wp-modal')?.classList.add('hidden');
+      setMapPickMode(true);
+      updateMapPickBanner(`📍 Wskaż nową lokalizację dla: ${wpLabel}`, false);
+      showToast(`Kliknij na mapie, aby wskazać nową lokalizację dla „${wpLabel}”.`);
+    }
+
+    function startDraftWpMapPick(idx) {
+      if (!isEditMode || typeof idx !== 'number' || !draftWaypoints[idx]) return;
+      resetAllMapPickTargets();
+      _draftWpMapPickIdx = idx;
+      const wpLabel = getWaypointDisplayName(draftWaypoints[idx]) || `Punkt ${idx + 1}`;
+      setMapPickMode(true);
+      updateMapPickBanner(`📍 Wskaż nową lokalizację dla pkt. ${idx + 1}: ${wpLabel}`, false);
+      showToast(`Kliknij na mapie, aby wskazać nową lokalizację punktu ${idx + 1}.`);
+    }
+
+    async function applyPendingMapPick() {
+      if (!_pendingMapPick) return;
+      const { lat, lng, label, country, targetType } = _pendingMapPick;
+
+      if (targetType === 'wp_modal' && activeWpEdit) {
+        activeWpEdit.lat = lat;
+        activeWpEdit.lng = lng;
+        activeWpEdit.country = country || '';
+        const nameInp = document.getElementById('wp-edit-name');
+        if (nameInp) nameInp.value = label;
+        resetAllMapPickTargets();
+        setMapPickMode(false);
+        await saveWpModal();
+        showToast(`Zaktualizowano punkt: ${label}`);
+        return;
+      }
+
+      if (targetType === 'draft_wp' && typeof _draftWpMapPickIdx === 'number' && draftWaypoints[_draftWpMapPickIdx]) {
+        const idx = _draftWpMapPickIdx;
+        draftWaypoints[idx].name = label;
+        draftWaypoints[idx].lat = lat;
+        draftWaypoints[idx].lng = lng;
+        draftWaypoints[idx].country = country || '';
+        resetAllMapPickTargets();
+        setMapPickMode(false);
+        renderDraftWaypoints();
+        if (window.innerWidth < 768) setMobileTab('routes');
+        showToast(`Zaktualizowano lokalizację punktu ${idx + 1}: ${label}`);
+        return;
+      }
+
+      if (targetType === 'subtrip' && _subtripMapPickTarget) {
+        const target = _subtripMapPickTarget;
+        if (target.mode === 'edit' && typeof target.idx === 'number' && draftSubtripWaypoints[target.idx]) {
+          draftSubtripWaypoints[target.idx].name = label;
+          draftSubtripWaypoints[target.idx].lat = lat;
+          draftSubtripWaypoints[target.idx].lng = lng;
+          draftSubtripWaypoints[target.idx].country = country || '';
+          showToast(`Zaktualizowano punkt ${target.idx + 1}: ${label}`);
+        } else {
+          const cat = document.getElementById('subtrip-wp-category')?.value || 'viewpoint';
+          draftSubtripWaypoints.push({
+            name: label,
+            displayName: '',
+            country: country || '',
+            category: cat,
+            lat,
+            lng
+          });
+          showToast(`Dodano punkt podtrasy: ${label}`);
+        }
+        resetAllMapPickTargets();
+        setMapPickMode(false);
+        renderSubtripDraftWaypoints();
+        document.getElementById('subtrip-modal')?.classList.remove('hidden');
+        return;
+      }
+
+      if (targetType === 'new_draft_wp') {
+        const displayInp = document.getElementById('new-wp-display-name');
+        const displayName = (displayInp?.value || '').trim();
+        addWaypointToDraft(label, lat, lng, displayName, country);
+        if (displayInp) displayInp.value = '';
+        resetAllMapPickTargets();
+        setMapPickMode(false);
+        if (window.innerWidth < 768) setMobileTab('routes');
+      }
+    }
+
     function cancelMapPickAndReturn() {
+      const wasWpModal = _wpModalMapPickActive;
+      const wasSubtrip = !!_subtripMapPickTarget;
+      resetAllMapPickTargets();
       setMapPickMode(false);
+      if (wasWpModal) {
+        document.getElementById('wp-modal')?.classList.remove('hidden');
+      } else if (wasSubtrip) {
+        document.getElementById('subtrip-modal')?.classList.remove('hidden');
+      }
       if (window.innerWidth < 768) {
         setMobileTab('routes');
       }
@@ -3440,8 +3684,9 @@
     map.on('click', async function(e) {
       if (!isEditMode || !mapPickMode) return;
       const { lat, lng } = e.latlng;
-      if (_tempPickMarker) { try { map.removeLayer(_tempPickMarker); } catch (_) {} _tempPickMarker = null; }
-      _tempPickMarker = L.marker([lat, lng]).addTo(map).bindTooltip('Wybrany punkt...', { permanent: true, direction: 'top', offset: [0, -10] }).openTooltip();
+      clearTempPickMarker();
+      _tempPickMarker = L.marker([lat, lng]).addTo(map).bindTooltip('Wybrany punkt (trwa wyszukiwanie adresu...)', { permanent: true, direction: 'top', offset: [0, -10] }).openTooltip();
+
       let label = `Punkt (${lat.toFixed(3)}, ${lng.toFixed(3)})`;
       let country = '';
       try {
@@ -3453,15 +3698,22 @@
           if (city && country) label = `${city}, ${country}`;
         }
       } catch (_) {}
-      const displayInp = document.getElementById('new-wp-display-name');
-      const displayName = (displayInp?.value || '').trim();
-      addWaypointToDraft(label, lat, lng, displayName, country);
-      if (_tempPickMarker) { try { map.removeLayer(_tempPickMarker); } catch (_) {} _tempPickMarker = null; }
-      if (displayInp) displayInp.value = '';
-      setMapPickMode(false);
-      if (window.innerWidth < 768) {
-        setMobileTab('routes');
+
+      let targetType = 'new_draft_wp';
+      if (_wpModalMapPickActive && activeWpEdit) {
+        targetType = 'wp_modal';
+      } else if (_draftWpMapPickIdx !== null && draftWaypoints[_draftWpMapPickIdx]) {
+        targetType = 'draft_wp';
+      } else if (_subtripMapPickTarget) {
+        targetType = 'subtrip';
       }
+
+      if (_tempPickMarker) {
+        _tempPickMarker.setTooltipContent(`📍 ${label} — kliknij „Zastosuj zmiany”`);
+      }
+
+      _pendingMapPick = { lat, lng, label, country, targetType };
+      updateMapPickBanner(`📍 ${label}`, true);
     });
 
     async function saveRoute() {
@@ -3912,40 +4164,63 @@
       }
 
       let grandSum = 0;
-      body.innerHTML = activeRoutes.map(r => {
-        const c = calculateRouteCosts(r);
-        const veh = getVehicleOrFallback(r.vehicle);
-        let value = c.totalCost;
-        let subText = `Paliwo: ${formatPln(c.fuelCost)} • Noclegi: ${formatPln(c.hotelCost)}`;
-        let colorClass = 'text-emerald-700';
+      const folderGroupsHtml = [];
 
-        if (mode === 'fuel') {
-          value = c.fuelCost;
-          colorClass = 'text-sky-700';
-          subText = `${c.totalKm.toLocaleString('pl-PL')} km • ${c.fuelLiters.toFixed(1)} l (${veh.fuelConsumption} l/100)${r.fuelPricePln ? ` × ${r.fuelPricePln} zł/l` : ''}`;
-        } else if (mode === 'hotel') {
-          value = c.hotelCost;
-          colorClass = 'text-violet-700';
-          const hotelStops = r.waypoints.filter(w => w.category === 'hotel' && w.hotelCostEnabled);
-          subText = hotelStops.length > 0
-            ? hotelStops.map(w => `${getWaypointDisplayName(w)}: ${calculateHotelStayDays(w)}d × ${w.hotelRate || 350} zł`).join(', ')
-            : 'Brak wliczonych noclegów na tej trasie';
-        }
+      folders.forEach(folder => {
+        if (!folder.visible) return;
+        const fRoutes = activeRoutes.filter(r => r.folderId === folder.id);
+        if (fRoutes.length === 0) return;
 
-        grandSum += value;
-        return `
-          <div class="p-2.5 bg-zinc-50 rounded-lg border border-zinc-200 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="font-semibold text-zinc-900 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full shrink-0" style="background:${r.color}"></span>
-                <span class="full-wrap-text">${escapeHtml(r.name)}</span>
+        const rowsHtml = fRoutes.map(r => {
+          const c = calculateRouteCosts(r);
+          const veh = getVehicleOrFallback(r.vehicle);
+          let value = c.totalCost;
+          let subText = `Paliwo: ${formatPln(c.fuelCost)} • Noclegi: ${formatPln(c.hotelCost)}`;
+          let colorClass = 'text-emerald-700';
+
+          if (mode === 'fuel') {
+            value = c.fuelCost;
+            colorClass = 'text-sky-700';
+            subText = `${c.totalKm.toLocaleString('pl-PL')} km • ${c.fuelLiters.toFixed(1)} l (${veh.fuelConsumption} l/100)${r.fuelPricePln ? ` × ${r.fuelPricePln} zł/l` : ''}`;
+          } else if (mode === 'hotel') {
+            value = c.hotelCost;
+            colorClass = 'text-violet-700';
+            const hotelStops = r.waypoints.filter(w => w.category === 'hotel' && w.hotelCostEnabled);
+            subText = hotelStops.length > 0
+              ? hotelStops.map(w => `${getWaypointDisplayName(w)}: ${calculateHotelStayDays(w)}d × ${w.hotelRate || 350} zł`).join(', ')
+              : 'Brak wliczonych noclegów na tej trasie';
+          }
+
+          grandSum += value;
+          return `
+            <div class="p-2.5 bg-zinc-50 rounded-lg border border-zinc-200 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-zinc-900 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${r.color}"></span>
+                  <span class="full-wrap-text">${escapeHtml(r.name)}</span>
+                </div>
+                <div class="text-[10px] text-zinc-500 mt-0.5 full-wrap-text">${escapeHtml(subText)}</div>
               </div>
-              <div class="text-[10px] text-zinc-500 mt-0.5 full-wrap-text">${escapeHtml(subText)}</div>
+              <span class="font-bold ${colorClass} shrink-0">${formatPln(value)}</span>
             </div>
-            <span class="font-bold ${colorClass} shrink-0">${formatPln(value)}</span>
+          `;
+        }).join('');
+
+        folderGroupsHtml.push(`
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5 px-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(folder.color || '#71717a')}"></span>
+              <span class="truncate">${escapeHtml(folder.name)}</span>
+              <span class="h-px flex-1 bg-zinc-200"></span>
+            </div>
+            <div class="space-y-1.5">
+              ${rowsHtml}
+            </div>
           </div>
-        `;
-      }).join('');
+        `);
+      });
+
+      body.innerHTML = folderGroupsHtml.join('');
 
       sumEl.textContent = formatPln(grandSum);
       modal.classList.remove('hidden');
@@ -4500,7 +4775,6 @@
       }
     }
 
-
     function showLoadingScreen(statusText = 'Synchronizacja danych i ładowanie mapy...') {
       const el = document.getElementById('loading-screen');
       const st = document.getElementById('loading-screen-status');
@@ -4523,6 +4797,7 @@
       isEditMode = false;
       applyEditModeUi();
       initTheme();
+      initUiSize();
       initColorPresets();
       loadState();
       syncMobileLayoutForViewport();
@@ -4539,6 +4814,7 @@
 
     async function initAuthAndBoot() {
       initTheme();
+      initUiSize();
       let savedPwd = '';
       try { savedPwd = window.sessionStorage.getItem(AUTH_SESSION_KEY) || ''; } catch (_) {}
       if (!savedPwd) savedPwd = safeStorage.getItem(AUTH_SESSION_KEY) || '';
