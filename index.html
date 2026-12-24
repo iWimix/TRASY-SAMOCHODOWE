@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.30.3)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.31)</title>
   <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -538,7 +538,7 @@ html.large-ui {
           <div class="flex items-start justify-between gap-3 border-b-2 border-zinc-900 pb-2 shrink-0">
             <div class="min-w-0">
               <div id="pdf-report-title-display" class="text-base font-extrabold tracking-tight text-zinc-900 full-wrap-text">TRASY SAMOCHODOWE - RAPORT PODSUMOWUJĄCY</div>
-              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.30.3)</div>
+              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.31)</div>
             </div>
             <div class="text-right text-[9.5px] text-zinc-600 shrink-0">
               <div><strong>Wygenerowano:</strong> <span id="pdf-generated-at"></span></div>
@@ -692,6 +692,9 @@ html.large-ui {
         <button id="btn-theme-toggle" type="button" onclick="toggleTheme()" title="Przełącz motyw (jasny / ciemny)" class="w-full flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-semibold px-2 py-1 rounded-md border border-zinc-700 transition cursor-pointer whitespace-nowrap">🌙 Ciemny</button>
         <button id="btn-ui-size-toggle" type="button" onclick="toggleUiSize()" title="Przełącz rozmiar interfejsu (standardowy / duży)" class="w-full flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-semibold px-2 py-1 rounded-md border border-zinc-700 transition cursor-pointer whitespace-nowrap">🔍 Duży UI</button>
         <button type="button" onclick="lockApp()" title="Zablokuj stronę (wyloguj)" class="w-full flex items-center justify-center gap-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-[11px] font-semibold px-2 py-1 rounded-md border border-zinc-700 transition cursor-pointer whitespace-nowrap">🔒 Wyloguj</button>
+      </div>
+      <div id="pwa-install-wrap" class="hidden pt-1">
+        <button id="btn-pwa-install" type="button" onclick="triggerPwaInstall()" class="w-full flex items-center justify-center gap-1.5 bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-md border border-sky-500 transition cursor-pointer shadow-xs">📲 Zainstaluj jako aplikację</button>
       </div>
     </div>
 
@@ -2002,7 +2005,7 @@ setTimeout(() => {
       const subEl = document.getElementById('site-subtitle-display');
       if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
       if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
-      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.30.3)`;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.31)`;
     }
 
     function showToast(msg) {
@@ -2368,7 +2371,7 @@ setTimeout(() => {
     }
 
 
-    // === CLUSTER & SPIDERFY ENGINE (v0.30.3) ===
+    // === CLUSTER & SPIDERFY ENGINE (v0.31) ===
     let _allRenderedPoints = [];
     const _clusterLayerGroup = L.layerGroup().addTo(map);
     const _spiderfyLayerGroup = L.layerGroup().addTo(map);
@@ -2390,7 +2393,6 @@ setTimeout(() => {
           offsets.push({ x: Math.cos(angle) * radius, y: Math.sin(angle) * radius });
         }
       } else {
-        // Double-ring / spiral layout for 9+ points so all bubbles are visible at once
         const legStart = 38;
         const separation = 36;
         let angle = -Math.PI / 2;
@@ -2419,7 +2421,6 @@ setTimeout(() => {
         const targetPt = L.point(centerPt.x + offsets[i].x, centerPt.y + offsets[i].y);
         const targetLatLng = map.layerPointToLatLng(targetPt);
 
-        // Connecting leg line
         L.polyline([centerLatLng, targetLatLng], {
           color: item.color || '#3f3f46',
           weight: 2.2,
@@ -2428,7 +2429,6 @@ setTimeout(() => {
           interactive: false
         }).addTo(_spiderfyLayerGroup);
 
-        // Expanded bubble marker
         const dim = item.isSub ? 28 : (item.isBig ? 36 : 28);
         const bubbleClass = item.isSub ? 'subtrip-marker spiderfy-bubble-marker' : 'spiderfy-bubble-marker';
         const icon = L.divIcon({
@@ -2534,7 +2534,6 @@ setTimeout(() => {
         renderClusters();
       }
     });
-    // === END CLUSTER & SPIDERFY ENGINE ===
 
     async function renderAll() {
       Object.values(mapLayers).forEach(layer => map.removeLayer(layer));
@@ -2752,19 +2751,13 @@ setTimeout(() => {
             const polyline = L.polyline(lineCoords, { color: route.color, weight: 4.5, opacity: 0.88, lineJoin: 'round' });
             polyline.bindTooltip(`<strong>${escapeHtml(route.name)}</strong><br/>${veh.icon} ${escapeHtml(veh.name)} • ~${routeCosts.totalKm.toLocaleString('pl-PL')} km (${routeCosts.fuelLiters.toFixed(1)} l)<br/>⛽ Paliwo: <strong>${formatPln(routeCosts.fuelCost)}</strong> • 🏨 Noclegi: <strong>${formatPln(routeCosts.hotelCost)}</strong><br/>🌍 ${escapeHtml(uniqueCountries.join(', '))}`, { sticky: true });
             polyline.addTo(group);
+            lineCoords.forEach(pt => boundsPoints.push(pt));
 
             route.waypoints.forEach((wp, idx) => {
-              lineCoords.forEach(pt => boundsPoints.push(pt));
               const cat = CATEGORIES[wp.category] || CATEGORIES.viewpoint;
               const displayName = getWaypointDisplayName(wp);
               const isBig = cat.size === 'big';
               const dim = isBig ? 34 : 24;
-              const icon = L.divIcon({
-                className: '',
-                html: `<div class="${isBig ? 'wp-marker-big' : 'wp-marker-small'}" style="background:${route.color}; width:${dim}px; height:${dim}px;">${cat.icon}</div>`,
-                iconSize: [dim, dim],
-                iconAnchor: [dim / 2, dim / 2]
-              });
 
               let hotelDetailsHtml = '';
               if (wp.category === 'hotel') {
@@ -2841,12 +2834,6 @@ setTimeout(() => {
                   mids.forEach((swp, sIdx) => {
                     const scat = CATEGORIES[swp.category] || CATEGORIES.viewpoint;
                     const sDisplay = getWaypointDisplayName(swp);
-                    const sIcon = L.divIcon({
-                      className: '',
-                      html: `<div class="subtrip-marker" style="background:${route.color}; width:24px; height:24px;">${scat.icon}</div>`,
-                      iconSize: [24, 24],
-                      iconAnchor: [12, 12]
-                    });
                     const sEditBtnHtml = isEditMode
                       ? `<button onclick="openWpModal('${route.id}', ${idx}, ${stIdx}, ${sIdx})" class="mt-2 w-full py-1.5 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md font-semibold text-xs transition cursor-pointer">✏️ Edytuj ten punkt</button>`
                       : '';
@@ -5100,6 +5087,63 @@ setTimeout(() => {
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAuthAndBoot);
     else initAuthAndBoot();
+  
+    let _deferredPwaPrompt = null;
+    function initPwaSupport() {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        const swCode = `
+          const CACHE_NAME = 'trasy-samochodowe-v031';
+          self.addEventListener('install', (e) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (e) => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (_) {}
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        _deferredPwaPrompt = e;
+        const wrap = document.getElementById('pwa-install-wrap');
+        if (wrap) wrap.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        _deferredPwaPrompt = null;
+        const wrap = document.getElementById('pwa-install-wrap');
+        if (wrap) wrap.classList.add('hidden');
+        showToast('Aplikacja została zainstalowana!');
+      });
+    }
+
+    async function triggerPwaInstall() {
+      if (!_deferredPwaPrompt) {
+        showToast('Użyj menu przeglądarki → „Zainstaluj aplikację” / „Dodaj do ekranu głównego”.');
+        return;
+      }
+      _deferredPwaPrompt.prompt();
+      try {
+        const choice = await _deferredPwaPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Rozpoczęto instalację aplikacji...');
+        }
+      } catch (_) {}
+      _deferredPwaPrompt = null;
+      const wrap = document.getElementById('pwa-install-wrap');
+      if (wrap) wrap.classList.add('hidden');
+    }
+
+    initPwaSupport();
   </script>
 </body>
 </html>
