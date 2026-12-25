@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.31.2)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.31.3)</title>
   <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -538,7 +538,7 @@ html.large-ui {
           <div class="flex items-start justify-between gap-3 border-b-2 border-zinc-900 pb-2 shrink-0">
             <div class="min-w-0">
               <div id="pdf-report-title-display" class="text-base font-extrabold tracking-tight text-zinc-900 full-wrap-text">TRASY SAMOCHODOWE - RAPORT PODSUMOWUJĄCY</div>
-              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.31.2)</div>
+              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.31.3)</div>
             </div>
             <div class="text-right text-[9.5px] text-zinc-600 shrink-0">
               <div><strong>Wygenerowano:</strong> <span id="pdf-generated-at"></span></div>
@@ -1071,7 +1071,7 @@ html.large-ui {
             </div>
             <div>
               <label class="block text-[10px] font-semibold text-zinc-600 mb-0.5">Dzień pobytu</label>
-              <input type="date" id="subtrip-date" class="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs" />
+              <input type="date" id="subtrip-date" onchange="onSubtripDateChange(this.value)" class="w-full px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs" />
             </div>
           </div>
           <div class="hidden"><strong id="subtrip-hotel-anchor"></strong></div>
@@ -1560,7 +1560,7 @@ let _pdfMapInstance = null;
       const totalFuel = activeCosts.reduce((s, c) => s + c.fuelCost, 0);
       const totalHotel = activeCosts.reduce((s, c) => s + c.hotelCost, 0);
       const totalAll = totalFuel + totalHotel;
-      const totalStops = activeRoutes.reduce((s, r) => s + (r.waypoints || []).filter(w => w.category !== 'marker').length, 0);
+      const totalStops = activeRoutes.reduce((s, r) => s + (r.waypoints || []).length, 0);
       const { counts } = calculateCountryEntries(activeRoutes);
       const countryEntries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
 
@@ -1613,7 +1613,7 @@ let _pdfMapInstance = null;
           const c = activeCosts[i];
           const veh = getVehicleOrFallback(r.vehicle);
           const dates = getRouteDateRange(r.waypoints || []);
-          const stopsCount = (r.waypoints || []).filter(w => w.category !== 'marker').length;
+          const stopsCount = (r.waypoints || []).length;
           return `
             <tr>
               <td style="padding:${cellPad};">
@@ -2005,7 +2005,7 @@ setTimeout(() => {
       const subEl = document.getElementById('site-subtitle-display');
       if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
       if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
-      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.31.2)`;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.31.3)`;
     }
 
     function showToast(msg) {
@@ -2371,7 +2371,7 @@ setTimeout(() => {
     }
 
 
-    // === CLUSTER & SPIDERFY ENGINE (v0.31.2) ===
+    // === CLUSTER & SPIDERFY ENGINE (v0.31.3) ===
     let _allRenderedPoints = [];
     const _clusterLayerGroup = L.layerGroup().addTo(map);
     const _spiderfyLayerGroup = L.layerGroup().addTo(map);
@@ -2548,7 +2548,7 @@ setTimeout(() => {
       const activeCosts = activeRoutes.map(r => calculateRouteCosts(r));
       const totalKm = activeCosts.reduce((sum, c) => sum + c.totalKm, 0);
       const totalFuelLiters = activeCosts.reduce((sum, c) => sum + c.fuelLiters, 0);
-      const totalStops = activeRoutes.reduce((sum, r) => sum + r.waypoints.filter(w => w.category !== 'marker').length, 0);
+      const totalStops = activeRoutes.reduce((sum, r) => sum + r.waypoints.length, 0);
       const { counts: countryCounts } = calculateCountryEntries(activeRoutes);
       const uniqueCountriesCount = Object.keys(countryCounts).length;
       const totalFuelCost = activeCosts.reduce((sum, c) => sum + c.fuelCost, 0);
@@ -2628,7 +2628,7 @@ setTimeout(() => {
           const dateRange = getRouteDateRange(route.waypoints);
           const uniqueCountries = getUniqueCountriesForRoute(route);
           const routeCosts = calculateRouteCosts(route);
-          const visibleStopsCount = (route.waypoints || []).filter(w => w.category !== 'marker').length;
+          const visibleStopsCount = (route.waypoints || []).length;
           const isRouteExpanded = !!expandedRoutes[route.id];
 
           const stopsHtml = (route.waypoints || []).map((wp, wpIdx) => {
@@ -2715,7 +2715,7 @@ setTimeout(() => {
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1" style="background:${route.color}"></span>
                     <span class="font-semibold text-sm md:text-xs text-zinc-900 full-wrap-title flex-1">${escapeHtml(route.name)}</span>
                   </div>
-                  <span class="text-[10px] text-zinc-500 font-medium shrink-0 mt-0.5">${visibleStopsCount} przyst.</span>
+                  <span class="text-[10px] text-zinc-500 font-medium shrink-0 mt-0.5">${visibleStopsCount} pkt.</span>
                 </div>
                 <div class="flex flex-wrap items-center justify-start gap-1.5 mt-1.5 text-[10px]">
                   <span class="px-1.5 py-0.5 rounded border font-medium full-wrap-text text-left ${veh.badgeBg}">${veh.icon} ${escapeHtml(veh.name)} (${veh.fuelConsumption} l/100)</span>
@@ -2997,7 +2997,7 @@ setTimeout(() => {
       if (typeof editStIdx === 'number' && wp.subTrips?.[editStIdx]) {
         const st = wp.subTrips[editStIdx];
         editingSubtripIdx = editStIdx;
-        draftSubtripWaypoints = (st.waypoints || []).filter(w => !w.isHotelAnchor).map(w => ({ ...w }));
+        draftSubtripWaypoints = (st.waypoints || []).filter(w => !w.isHotelAnchor).map(w => ({ ...w, date: w.date || st.date || wp.hotelCheckIn || wp.date || '' }));
         document.getElementById('subtrip-form-title').textContent = '✏️ Edycja podtrasy jednodniowej';
         document.getElementById('btn-cancel-edit-subtrip').classList.remove('hidden');
         document.getElementById('btn-save-subtrip').textContent = '💾 Zapisz zmiany podtrasy';
@@ -3053,27 +3053,83 @@ setTimeout(() => {
       }).join('');
     }
 
+
+    function onSubtripDateChange(newDate) {
+      if (!newDate) return;
+      draftSubtripWaypoints.forEach(w => {
+        if (!w.date) w.date = newDate;
+      });
+      renderSubtripDraftWaypoints();
+    }
+
+    function moveSubtripDraftWp(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= draftSubtripWaypoints.length) return;
+      [draftSubtripWaypoints[idx], draftSubtripWaypoints[target]] = [draftSubtripWaypoints[target], draftSubtripWaypoints[idx]];
+      renderSubtripDraftWaypoints();
+    }
+
+    function updateSubtripDraftWp(idx, field, val) {
+      const w = draftSubtripWaypoints[idx];
+      if (!w) return;
+      w[field] = val;
+      if (field === 'category') {
+        w.type = val === 'hotel' ? 'Nocleg' : val === 'goal' ? 'Cel główny' : val === 'start' ? 'Start' : val === 'end' ? 'Koniec' : 'Postój';
+        renderSubtripDraftWaypoints();
+      }
+    }
+
+    function getDefaultSubtripDate() {
+      const subDateEl = document.getElementById('subtrip-date');
+      if (subDateEl && subDateEl.value) return subDateEl.value;
+      if (activeSubtripCtx) {
+        const r = routes.find(x => x.id === activeSubtripCtx.routeId);
+        const wp = r?.waypoints?.[activeSubtripCtx.wpIdx];
+        if (wp) return wp.hotelCheckIn || wp.date || '';
+      }
+      return '';
+    }
+
     function renderSubtripDraftWaypoints() {
       const el = document.getElementById('subtrip-draft-wps');
       if (!draftSubtripWaypoints.length) {
         el.innerHTML = `<div class="text-zinc-400">Brak punktów. Dodaj co najmniej 1 punkt.</div>`;
         return;
       }
+      const fallbackDate = getDefaultSubtripDate();
       el.innerHTML = draftSubtripWaypoints.map((w, i) => {
         const cat = CATEGORIES[w.category] || CATEGORIES.viewpoint;
+        const wpDate = w.date || fallbackDate || '';
+        if (!w.date && wpDate) w.date = wpDate;
         return `
           <div class="bg-white border border-zinc-200 rounded-lg p-2 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-semibold text-zinc-800 full-wrap-text">${i + 1}. ${cat.icon} ${escapeHtml(getWaypointDisplayName(w))}</span>
-              <button type="button" onclick="draftSubtripWaypoints.splice(${i},1); renderSubtripDraftWaypoints();" class="text-rose-500 hover:bg-rose-50 px-1.5 py-0.5 rounded cursor-pointer">✕</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="moveSubtripDraftWp(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Przesuń wyżej" class="px-1.5 py-0.5 bg-zinc-50 border border-zinc-200 rounded hover:bg-zinc-100 disabled:opacity-30 cursor-pointer text-[10px]">↑</button>
+                <button type="button" onclick="moveSubtripDraftWp(${i}, 1)" ${i === draftSubtripWaypoints.length - 1 ? 'disabled' : ''} title="Przesuń niżej" class="px-1.5 py-0.5 bg-zinc-50 border border-zinc-200 rounded hover:bg-zinc-100 disabled:opacity-30 cursor-pointer text-[10px]">↓</button>
+                <button type="button" onclick="draftSubtripWaypoints.splice(${i},1); renderSubtripDraftWaypoints();" title="Usuń punkt" class="text-rose-500 hover:bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded cursor-pointer text-[10px]">✕</button>
+              </div>
             </div>
             <div class="display-name-box">
               <label class="text-[10px] font-semibold text-sky-900 block mb-0.5">🏷️ Nazwa wyświetlana (opcjonalnie)</label>
-              <input type="text" value="${escapeHtml(w.displayName || '')}" onchange="draftSubtripWaypoints[${i}].displayName = this.value;" class="bg-white border border-sky-200 rounded-md px-2 py-1 text-[11px] w-full text-sky-950 placeholder:text-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400" placeholder="Domyślnie: ${escapeHtml(w.name || '')}" />
+              <input type="text" value="${escapeHtml(w.displayName || '')}" onchange="updateSubtripDraftWp(${i}, 'displayName', this.value)" class="bg-white border border-sky-200 rounded-md px-2 py-1 text-[11px] w-full text-sky-950 placeholder:text-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400" placeholder="Domyślnie: ${escapeHtml(w.name || '')}" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <div>
+                <label class="text-[10px] text-zinc-500 block mb-0.5">📅 Data wizyty</label>
+                <input type="date" value="${escapeHtml(wpDate)}" onchange="updateSubtripDraftWp(${i}, 'date', this.value)" class="w-full bg-zinc-50 border border-zinc-300 rounded px-2 py-1 text-[11px]" />
+              </div>
+              <div>
+                <label class="text-[10px] text-zinc-500 block mb-0.5">Typ punktu</label>
+                <select onchange="updateSubtripDraftWp(${i}, 'category', this.value)" class="w-full bg-zinc-50 border border-zinc-300 rounded px-2 py-1 text-[11px]">
+                  ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${w.category === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+                </select>
+              </div>
             </div>
             <div class="relative">
               <div class="flex gap-1.5">
-                <input type="text" id="subtrip-draft-addr-${i}" value="${escapeHtml(w.name || '')}" onchange="draftSubtripWaypoints[${i}].name = this.value;" class="flex-1 min-w-0 px-2 py-1 bg-zinc-50 border border-zinc-300 rounded text-[11px]" placeholder="Lokalizacja / adres" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchSubtripDraftWpAddress(${i});}" />
+                <input type="text" id="subtrip-draft-addr-${i}" value="${escapeHtml(w.name || '')}" onchange="updateSubtripDraftWp(${i}, 'name', this.value)" class="flex-1 min-w-0 px-2 py-1 bg-zinc-50 border border-zinc-300 rounded text-[11px]" placeholder="Lokalizacja / adres" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchSubtripDraftWpAddress(${i});}" />
                 <button type="button" onclick="searchSubtripDraftWpAddress(${i})" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-900 text-white rounded text-[10px] font-semibold cursor-pointer shrink-0">Szukaj</button>
                 <button type="button" onclick="startSubtripMapPick('edit', ${i})" title="Wskaż nową lokalizację punktu na mapie" class="px-2 py-1 bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 rounded text-[10px] font-semibold cursor-pointer shrink-0">📍 Wskaż</button>
               </div>
@@ -3141,6 +3197,7 @@ setTimeout(() => {
               displayName: '',
               country: info.country || '',
               category: cat,
+              date: getDefaultSubtripDate(),
               lat: info.lat,
               lng: info.lng
             });
@@ -3221,7 +3278,8 @@ setTimeout(() => {
       document.getElementById('wp-edit-display-name').value = wp.displayName || '';
       document.getElementById('wp-edit-name').value = wp.name || '';
       document.getElementById('wp-edit-addr-results').classList.add('hidden');
-      document.getElementById('wp-edit-date').value = wp.date || '';
+      const parentSt = isSub ? r.waypoints[wpIdx]?.subTrips?.[stIdx] : null;
+      document.getElementById('wp-edit-date').value = wp.date || (parentSt ? (parentSt.date || r.waypoints[wpIdx]?.hotelCheckIn || r.waypoints[wpIdx]?.date || '') : '');
       document.getElementById('wp-edit-category').value = wp.category || 'viewpoint';
       document.getElementById('wp-edit-note').value = wp.note || '';
       const isHotel = (wp.category === 'hotel');
@@ -3859,6 +3917,7 @@ setTimeout(() => {
             displayName: '',
             country: country || '',
             category: cat,
+            date: getDefaultSubtripDate(),
             lat,
             lng
           });
