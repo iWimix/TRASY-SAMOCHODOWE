@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.31.3)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.32.0)</title>
   <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -495,6 +495,36 @@ html.large-ui {
     html.large-ui .subtrip-marker { font-size: 11.5px !important; }
     html.large-ui .leaflet-popup-content { font-size: 13.5px !important; max-width: min(350px, calc(100vw - 40px)) !important; }
     html.large-ui #pdf-a4-sheet { font-size: 14px; }
+
+    .dnd-item {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease, border-color 0.12s ease;
+    }
+    .dnd-handle {
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .dnd-handle:active {
+      cursor: grabbing;
+    }
+    .dnd-dragging {
+      opacity: 0.45 !important;
+      transform: scale(0.99);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18) !important;
+    }
+    .dnd-drop-before {
+      box-shadow: inset 0 3px 0 0 #0284c7 !important;
+    }
+    .dnd-drop-after {
+      box-shadow: inset 0 -3px 0 0 #0284c7 !important;
+    }
+    html.dark-theme .dnd-drop-before {
+      box-shadow: inset 0 3px 0 0 #38bdf8 !important;
+    }
+    html.dark-theme .dnd-drop-after {
+      box-shadow: inset 0 -3px 0 0 #38bdf8 !important;
+    }
   </style>
 </head>
 <body class="bg-zinc-100 text-zinc-800 overflow-hidden flex flex-col md:flex-row h-dvh md:h-screen view-only">
@@ -538,7 +568,7 @@ html.large-ui {
           <div class="flex items-start justify-between gap-3 border-b-2 border-zinc-900 pb-2 shrink-0">
             <div class="min-w-0">
               <div id="pdf-report-title-display" class="text-base font-extrabold tracking-tight text-zinc-900 full-wrap-text">TRASY SAMOCHODOWE - RAPORT PODSUMOWUJĄCY</div>
-              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.31.3)</div>
+              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.32.0)</div>
             </div>
             <div class="text-right text-[9.5px] text-zinc-600 shrink-0">
               <div><strong>Wygenerowano:</strong> <span id="pdf-generated-at"></span></div>
@@ -621,7 +651,7 @@ html.large-ui {
       <div class="px-4 py-3.5 bg-zinc-900 text-white flex items-center justify-between">
         <div>
           <h3 class="font-bold text-sm">💾 Automatyczne backupy (Drive / TRASY_PROJEKT)</h3>
-          <p class="text-[11px] text-zinc-400 mt-0.5">Rotacja 3 kopii: aktualna • -10 zmian • -30 zmian</p>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Slot 1: zrzut ręczny • Slot 2: co 10 zmian • Slot 3: co 30 zmian</p>
         </div>
         <button type="button" onclick="closeBackupsModal()" class="text-zinc-400 hover:text-white cursor-pointer p-1">✕</button>
       </div>
@@ -656,11 +686,15 @@ html.large-ui {
       </div>
       <form id="auth-form" onsubmit="submitAuthLogin(event)" class="p-5 space-y-3 text-xs">
         <div>
+          <label for="auth-username-input" class="block font-semibold text-zinc-700 mb-1">Użytkownik</label>
+          <input type="text" id="auth-username-input" autocomplete="username" placeholder="np. MW lub guest" value="MW" class="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" required />
+        </div>
+        <div>
           <label for="auth-password-input" class="block font-semibold text-zinc-700 mb-1">Hasło dostępu</label>
           <input type="password" id="auth-password-input" autocomplete="current-password" placeholder="Wpisz hasło..." class="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" required />
         </div>
         <p id="auth-error" class="hidden text-rose-700 font-medium bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
-          Nieprawidłowe hasło. Spróbuj ponownie.
+          Nieprawidłowa nazwa użytkownika lub hasło. Spróbuj ponownie.
         </p>
         <label class="inline-flex items-center gap-2 text-zinc-600 cursor-pointer select-none">
           <input type="checkbox" id="auth-remember" checked class="rounded cursor-pointer" />
@@ -722,9 +756,9 @@ html.large-ui {
           <div id="stat-km" class="text-sm font-bold text-zinc-900">0</div>
           <div id="stat-km-label" class="text-[10px] text-zinc-500 uppercase tracking-wider">km</div>
         </div>
-        <div class="bg-white p-1.5 rounded-lg border border-zinc-200 shadow-xs">
+        <div class="bg-white p-1.5 rounded-lg border border-zinc-200 shadow-xs cursor-pointer hover:bg-zinc-50 hover:border-zinc-300 transition" onclick="openPointsModal()" title="Kliknij, aby zobaczyć chronologiczną listę wszystkich punktów na mapie">
           <div id="stat-stops" class="text-sm font-bold text-zinc-900">0</div>
-          <div class="text-[10px] text-zinc-500 uppercase tracking-wider">Punktów</div>
+          <div class="text-[10px] text-zinc-600 uppercase tracking-wider">Punkty ▸</div>
         </div>
         <div class="bg-white p-1.5 rounded-lg border border-zinc-200 shadow-xs cursor-pointer hover:bg-zinc-50 hover:border-zinc-300 transition" onclick="toggleCountriesModal()" title="Kliknij, aby rozwinąć szczegóły krajów">
           <div id="stat-entries" class="text-sm font-bold text-amber-600">0</div>
@@ -947,6 +981,30 @@ html.large-ui {
     </div>
   </div>
 
+  <div id="points-modal" class="hidden fixed inset-0 bg-zinc-950/60 backdrop-blur-[1px] z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-zinc-200 max-h-[90dvh] flex flex-col">
+      <div class="p-4 bg-zinc-900 text-white flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-sm">📍 Lista wszystkich punktów (chronologicznie)</h3>
+          <p id="points-modal-subtitle" class="text-[11px] text-zinc-400 mt-0.5">Wszystkie punkty z aktywnych tras głównych i podtras</p>
+        </div>
+        <button type="button" onclick="closePointsModal()" class="text-zinc-400 hover:text-white cursor-pointer p-1">✕</button>
+      </div>
+      <div class="px-4 py-2.5 bg-zinc-50 border-b border-zinc-200 flex flex-wrap items-center gap-2 text-xs">
+        <input type="text" id="points-modal-search" oninput="renderPointsModalBody()" placeholder="Filtruj po nazwie, trasie, kraju lub dacie..." class="flex-1 min-w-[180px] px-2.5 py-1.5 bg-white border border-zinc-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-zinc-400" />
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 cursor-pointer select-none">
+          <input type="checkbox" id="points-modal-include-hidden" onchange="renderPointsModalBody()" class="rounded cursor-pointer" />
+          Pokaż też z ukrytych tras
+        </label>
+      </div>
+      <div id="points-modal-body" class="p-3.5 space-y-2 max-h-[60vh] overflow-y-auto custom-scrollbar text-xs"></div>
+      <div class="px-4 py-2.5 bg-zinc-100 border-t border-zinc-200 flex items-center justify-between text-[11px] text-zinc-600">
+        <span id="points-modal-count">Łącznie punktów: 0</span>
+        <button type="button" onclick="closePointsModal()" class="px-3.5 py-1.5 bg-white border border-zinc-300 hover:bg-zinc-50 rounded-lg font-medium text-zinc-700 cursor-pointer">Zamknij</button>
+      </div>
+    </div>
+  </div>
+
   <div id="countries-modal" class="hidden fixed inset-0 bg-zinc-950/60 backdrop-blur-[1px] z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-zinc-200 max-h-[90dvh] flex flex-col">
       <div class="p-4 bg-zinc-900 text-white flex items-center justify-between">
@@ -997,6 +1055,9 @@ html.large-ui {
             <option value="food">🍽️ Jedzenie / Restauracja (mała ikona)</option>
             <option value="wc">🚻 WC / Krótki postój (mała ikona)</option>
             <option value="fuel">⛽ Stacja paliw (mała ikona)</option>
+            <option value="shopping">🛍️ Zakupy (mała ikona)</option>
+            <option value="icecream">🍦 Lody (mała ikona)</option>
+            <option value="other">📌 Inne (mała ikona)</option>
             <option value="start">🚩 Start</option>
             <option value="end">🏁 Koniec</option>
             <option value="goal">⭐ Cel główny (duża ikona)</option>
@@ -1081,6 +1142,9 @@ html.large-ui {
               <option value="food">🍽️ Jedzenie</option>
               <option value="wc">🚻 WC / Postój</option>
               <option value="fuel">⛽ Stacja paliw</option>
+              <option value="shopping">🛍️ Zakupy</option>
+              <option value="icecream">🍦 Lody</option>
+              <option value="other">📌 Inne</option>
               <option value="goal">⭐ Cel główny</option>
               <option value="marker">📍 Znacznik trasy</option>
             </select>
@@ -1249,7 +1313,7 @@ function resetToDefaultView() {
         editorEl.classList.add('hidden');
         document.getElementById('view-list')?.classList.remove('hidden');
       }
-      ['pdf-modal', 'backups-modal', 'confirm-modal', 'vehicle-reassign-modal', 'folder-modal', 'countries-modal', 'wp-modal', 'subtrip-modal', 'costs-modal', 'vehicles-modal'].forEach(id => {
+      ['pdf-modal', 'backups-modal', 'confirm-modal', 'vehicle-reassign-modal', 'folder-modal', 'countries-modal', 'points-modal', 'wp-modal', 'subtrip-modal', 'costs-modal', 'vehicles-modal'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -1410,6 +1474,9 @@ function resetToDefaultView() {
       food:      { label: 'Jedzenie',       icon: '🍽️', size: 'small' },
       wc:        { label: 'WC / Postój',    icon: '🚻', size: 'small' },
       fuel:      { label: 'Stacja paliw',   icon: '⛽', size: 'small' },
+      shopping:  { label: 'Zakupy',         icon: '🛍️', size: 'small' },
+      icecream:  { label: 'Lody',           icon: '🍦', size: 'small' },
+      other:     { label: 'Inne',           icon: '📌', size: 'small' },
       start:     { label: 'Start',          icon: '🚩', size: 'small' },
       end:       { label: 'Koniec',         icon: '🏁', size: 'small' },
       marker:    { label: 'Znacznik trasy', icon: '📍', size: 'small' }
@@ -1471,12 +1538,46 @@ function resetToDefaultView() {
       "Mapa satelitarna (Esri)": esriSatelliteLayer
     }, null, { position: 'topright' }).addTo(map);
 
-    const STORAGE_KEY = 'moje_trasy_europy_v5';
-    const FOLDERS_KEY = 'moje_trasy_foldery_v5';
-    const META_KEY = 'moje_trasy_meta_v5';
-    const EXPANDED_ROUTES_KEY = 'moje_trasy_expanded_v1';
-    const VEHICLES_LIST_KEY = 'moje_trasy_vehicles_list_v1';
-    const VEHICLE_FUEL_KEY = 'moje_trasy_vehicle_fuel_v1';
+    const BASE_STORAGE_KEY = 'moje_trasy_europy_v5';
+    const BASE_FOLDERS_KEY = 'moje_trasy_foldery_v5';
+    const BASE_META_KEY = 'moje_trasy_meta_v5';
+    const BASE_EXPANDED_ROUTES_KEY = 'moje_trasy_expanded_v1';
+    const BASE_VEHICLES_LIST_KEY = 'moje_trasy_vehicles_list_v1';
+    const BASE_VEHICLE_FUEL_KEY = 'moje_trasy_vehicle_fuel_v1';
+    const BASE_DRIVE_UPDATED_KEY = 'moje_trasy_drive_updated_at_v1';
+    const BASE_DRIVE_PENDING_KEY = 'moje_trasy_drive_pending_v1';
+    const BASE_BACKUP_COUNTER_KEY = 'moje_trasy_backup_change_counter_v1';
+    const BASE_BACKUP_SLOTS_KEY = 'moje_trasy_backup_slots_v1';
+
+    let CURRENT_USER = 'MW';
+    function uKey(baseKey) {
+      return CURRENT_USER === 'MW' ? baseKey : `${CURRENT_USER}__${baseKey}`;
+    }
+
+    let STORAGE_KEY = BASE_STORAGE_KEY;
+    let FOLDERS_KEY = BASE_FOLDERS_KEY;
+    let META_KEY = BASE_META_KEY;
+    let EXPANDED_ROUTES_KEY = BASE_EXPANDED_ROUTES_KEY;
+    let VEHICLES_LIST_KEY = BASE_VEHICLES_LIST_KEY;
+    let VEHICLE_FUEL_KEY = BASE_VEHICLE_FUEL_KEY;
+    let DRIVE_UPDATED_KEY = BASE_DRIVE_UPDATED_KEY;
+    let DRIVE_PENDING_KEY = BASE_DRIVE_PENDING_KEY;
+    let BACKUP_COUNTER_KEY = BASE_BACKUP_COUNTER_KEY;
+    let BACKUP_SLOTS_KEY = BASE_BACKUP_SLOTS_KEY;
+
+    function applyUserStorageKeys(username) {
+      CURRENT_USER = username || 'MW';
+      STORAGE_KEY = uKey(BASE_STORAGE_KEY);
+      FOLDERS_KEY = uKey(BASE_FOLDERS_KEY);
+      META_KEY = uKey(BASE_META_KEY);
+      EXPANDED_ROUTES_KEY = uKey(BASE_EXPANDED_ROUTES_KEY);
+      VEHICLES_LIST_KEY = uKey(BASE_VEHICLES_LIST_KEY);
+      VEHICLE_FUEL_KEY = uKey(BASE_VEHICLE_FUEL_KEY);
+      DRIVE_UPDATED_KEY = uKey(BASE_DRIVE_UPDATED_KEY);
+      DRIVE_PENDING_KEY = uKey(BASE_DRIVE_PENDING_KEY);
+      BACKUP_COUNTER_KEY = uKey(BASE_BACKUP_COUNTER_KEY);
+      BACKUP_SLOTS_KEY = uKey(BASE_BACKUP_SLOTS_KEY);
+    }
     const PRESET_COLORS = ['#e11d48', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#52525b'];
     const MAX_HISTORY = 10;
 
@@ -2005,7 +2106,7 @@ setTimeout(() => {
       const subEl = document.getElementById('site-subtitle-display');
       if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
       if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
-      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.31.3)`;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.32.0)`;
     }
 
     function showToast(msg) {
@@ -2371,7 +2472,7 @@ setTimeout(() => {
     }
 
 
-    // === CLUSTER & SPIDERFY ENGINE (v0.31.3) ===
+    // === CLUSTER & SPIDERFY ENGINE (v0.32.0) ===
     let _allRenderedPoints = [];
     const _clusterLayerGroup = L.layerGroup().addTo(map);
     const _spiderfyLayerGroup = L.layerGroup().addTo(map);
@@ -2704,7 +2805,15 @@ setTimeout(() => {
           }).join('');
 
           const card = document.createElement('div');
-          card.className = `p-3 md:p-2.5 rounded-lg border transition ${route.visible && folder.visible ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-50 border-zinc-200/50 opacity-60'}`;
+          card.className = `dnd-item p-3 md:p-2.5 rounded-lg border transition ${route.visible && folder.visible ? 'bg-zinc-50 border-zinc-200' : 'bg-zinc-50 border-zinc-200/50 opacity-60'}`;
+          if (isEditMode) {
+            card.draggable = true;
+            card.ondragstart = (e) => onRouteDragStart(e, route.id, folder.id);
+            card.ondragover = (e) => onRouteDragOver(e, route.id, folder.id);
+            card.ondragleave = (e) => onRouteDragLeave(e);
+            card.ondrop = (e) => onRouteDrop(e, route.id, folder.id);
+            card.ondragend = () => onRouteDragEnd();
+          }
           card.innerHTML = `
             <div class="flex items-start gap-2.5 md:gap-2">
               <input type="checkbox" ${route.visible ? 'checked' : ''} onchange="toggleRouteVisibility('${route.id}')" class="mt-1 w-4 h-4 md:w-3.5 md:h-3.5 rounded cursor-pointer accent-zinc-800 shrink-0" />
@@ -3559,10 +3668,17 @@ setTimeout(() => {
         const stayDays = calculateHotelStayDays({ ...wp, hotelCheckIn: checkInVal, hotelCheckOut: checkOutVal });
 
         const item = document.createElement('div');
-        item.className = `p-3 bg-zinc-50 border border-zinc-200 ${borderAccent} rounded-xl space-y-2.5 text-xs shadow-xs w-full`;
+        item.className = `dnd-item p-3 bg-zinc-50 border border-zinc-200 ${borderAccent} rounded-xl space-y-2.5 text-xs shadow-xs w-full`;
+        item.draggable = true;
+        item.ondragstart = (e) => onDraftWpDragStart(e, idx);
+        item.ondragover = (e) => onDraftWpDragOver(e, idx);
+        item.ondragleave = (e) => onDraftWpDragLeave(e);
+        item.ondrop = (e) => onDraftWpDrop(e, idx);
+        item.ondragend = () => onDraftWpDragEnd();
         item.innerHTML = `
           <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-zinc-200">
             <div class="flex items-center gap-1.5 min-w-0">
+              <span class="dnd-handle text-zinc-400 hover:text-zinc-700 px-0.5 text-sm leading-none" title="Przytrzymaj i przeciągnij, aby zmienić kolejność">⋮⋮</span>
               <span class="w-5 h-5 rounded-full bg-zinc-900 text-white flex items-center justify-center text-[10px] font-bold shrink-0">${idx + 1}</span>
               <span class="text-[11px] font-semibold text-zinc-800 full-wrap-text">${cat.icon} Punkt ${idx + 1} • ${escapeHtml(cat.label)}</span>
             </div>
@@ -4590,29 +4706,50 @@ setTimeout(() => {
     }
 
     const DRIVE_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzYg6PsbrX5mkIURRwy1RIaHjXtc0VijUlkdx4e1juNYwU9XvTFlko6A6ulMF2dWsxacQ/exec';
-    const AUTH_PASSWORD_HASH_SHA256 = '9d4dab58a8be0fe645bba235cbc32890a25e9f507aaefe7ffe76aebd34b655b6';
+
+    // Konfiguracja użytkowników (hasła jako SHA-256) z osobnymi bazami i backupami.
+    // Aby dodać kolejnego użytkownika w przyszłości, dopisz tutaj nowy wpis i odpowiadający mu w skrypcie Google Apps Script.
+    const USER_ACCOUNTS = {
+      'MW': {
+        passwordHash: '9d4dab58a8be0fe645bba235cbc32890a25e9f507aaefe7ffe76aebd34b655b6',
+        backupPrefix: 'moje-trasy-backup-'
+      },
+      'guest': {
+        passwordHash: '6f005b547bdeb0ad24b8735591efe919bfa9b14ab30f77c85f2fc4d2c211220c',
+        backupPrefix: 'guest-trasy-backup-'
+      }
+    };
+
     const AUTH_SESSION_KEY = 'moje_trasy_auth_token_v1';
-    const DRIVE_UPDATED_KEY = 'moje_trasy_drive_updated_at_v1';
-    const DRIVE_PENDING_KEY = 'moje_trasy_drive_pending_v1';
-    const BACKUP_COUNTER_KEY = 'moje_trasy_backup_change_counter_v1';
-    const BACKUP_SLOTS_KEY = 'moje_trasy_backup_slots_v1';
+    const AUTH_USER_KEY = 'moje_trasy_auth_user_v1';
     const BACKUP_SLOT2_EVERY_N_CHANGES = 10;
     const BACKUP_SLOT3_EVERY_N_CHANGES = 30;
 
-    let _backupChangeCounter = Number(safeStorage.getItem(BACKUP_COUNTER_KEY) || 0);
-    let _backupSlots = (() => {
-      try {
-        const raw = safeStorage.getItem(BACKUP_SLOTS_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (Array.isArray(parsed) && parsed.length === 3) return parsed;
-      } catch (_) {}
-      return [null, null, null];
-    })();
+    let _backupChangeCounter = 0;
+    let _backupSlots = [null, null, null];
     let DRIVE_SYNC_TOKEN = '';
     let _appBooted = false;
     let _drivePushTimer = null;
     let _driveIsSyncing = false;
-    let _lastDriveUpdatedAt = Number(safeStorage.getItem(DRIVE_UPDATED_KEY) || 0);
+    let _lastDriveUpdatedAt = 0;
+
+    function loadUserBackupState() {
+      _backupChangeCounter = Number(safeStorage.getItem(BACKUP_COUNTER_KEY) || 0);
+      _lastDriveUpdatedAt = Number(safeStorage.getItem(DRIVE_UPDATED_KEY) || 0);
+      try {
+        const raw = safeStorage.getItem(BACKUP_SLOTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed) && parsed.length === 3) {
+          _backupSlots = parsed;
+          return;
+        }
+      } catch (_) {}
+      _backupSlots = [null, null, null];
+    }
+
+    function getUserBackupPrefix() {
+      return (USER_ACCOUNTS[CURRENT_USER] && USER_ACCOUNTS[CURRENT_USER].backupPrefix) || `${CURRENT_USER.toLowerCase()}-trasy-backup-`;
+    }
 
     async function sha256Hex(str) {
       const enc = new TextEncoder().encode(str);
@@ -4632,36 +4769,68 @@ setTimeout(() => {
       isEditMode = false;
       applyEditModeUi();
       safeStorage.removeItem(AUTH_SESSION_KEY);
+      safeStorage.removeItem(AUTH_USER_KEY);
       try { window.sessionStorage.removeItem(AUTH_SESSION_KEY); } catch (_) {}
+      try { window.sessionStorage.removeItem(AUTH_USER_KEY); } catch (_) {}
       const gate = document.getElementById('auth-gate');
+      const uInp = document.getElementById('auth-username-input');
       const inp = document.getElementById('auth-password-input');
       const err = document.getElementById('auth-error');
       if (err) err.classList.add('hidden');
+      if (uInp) uInp.value = CURRENT_USER || 'MW';
       if (inp) inp.value = '';
       if (gate) gate.classList.remove('hidden');
     }
 
     async function submitAuthLogin(e) {
       e.preventDefault();
+      const uInp = document.getElementById('auth-username-input');
       const inp = document.getElementById('auth-password-input');
       const remember = document.getElementById('auth-remember')?.checked;
       const err = document.getElementById('auth-error');
+      const username = (uInp?.value || '').trim();
       const pwd = (inp?.value || '').trim();
-      if (!pwd) return;
-      const digest = await sha256Hex(pwd);
-      if (digest !== AUTH_PASSWORD_HASH_SHA256) {
+      if (!username || !pwd) return;
+      const account = USER_ACCOUNTS[username];
+      if (!account) {
         if (err) err.classList.remove('hidden');
         return;
       }
+      const digest = await sha256Hex(pwd);
+      if (digest !== account.passwordHash) {
+        if (err) err.classList.remove('hidden');
+        return;
+      }
+      const userChanged = (_appBooted && CURRENT_USER !== username);
+      applyUserStorageKeys(username);
+      loadUserBackupState();
       DRIVE_SYNC_TOKEN = pwd;
-      try { window.sessionStorage.setItem(AUTH_SESSION_KEY, pwd); } catch (_) {}
-      if (remember) safeStorage.setItem(AUTH_SESSION_KEY, pwd);
-      else safeStorage.removeItem(AUTH_SESSION_KEY);
+      try {
+        window.sessionStorage.setItem(AUTH_SESSION_KEY, pwd);
+        window.sessionStorage.setItem(AUTH_USER_KEY, username);
+      } catch (_) {}
+      if (remember) {
+        safeStorage.setItem(AUTH_SESSION_KEY, pwd);
+        safeStorage.setItem(AUTH_USER_KEY, username);
+      } else {
+        safeStorage.removeItem(AUTH_SESSION_KEY);
+        safeStorage.removeItem(AUTH_USER_KEY);
+      }
       isEditMode = false;
       applyEditModeUi();
       unlockGateUi();
-      if (!_appBooted) bootApp();
-      else syncFromDrive(true);
+      if (!_appBooted) {
+        bootApp();
+      } else if (userChanged) {
+        _undoStack = [];
+        _redoStack = [];
+        loadState();
+        map._initialFitDone = false;
+        await renderAll();
+        await syncFromDrive(true);
+      } else {
+        syncFromDrive(true);
+      }
     }
 
     function setDriveStatus(text, tone = 'muted') {
@@ -4669,7 +4838,7 @@ setTimeout(() => {
       if (btn) {
         const toneMap = { ok: '☁️ OK', busy: '⏳ Sync', warn: '⚠️ Offline', err: '❌ Błąd', muted: '☁️ Sync' };
         btn.textContent = toneMap[tone] || '☁️ Sync';
-        btn.title = `Synchronizacja z Dyskiem Google: ${text}`;
+        btn.title = `Synchronizacja z Dyskiem Google (${CURRENT_USER}): ${text}`;
       }
     }
 
@@ -4699,11 +4868,12 @@ setTimeout(() => {
     async function pushBackupSlotToDrive(slotNum, snapObj) {
       if (!DRIVE_SYNC_URL || !DRIVE_SYNC_TOKEN || !snapObj || !snapObj.data) return;
       const bodyStr = JSON.stringify({
+        user: CURRENT_USER,
         token: DRIVE_SYNC_TOKEN,
         backupSlot: slotNum,
         savedAt: snapObj.savedAt,
         changeCounter: snapObj.changeCounter,
-        snapshotType: snapObj.snapshotType || 'rotation',
+        snapshotType: snapObj.snapshotType || (slotNum === 1 ? 'snapshot' : 'rotation'),
         data: { ...snapObj.data, updatedAt: snapObj.savedAt, backupSlot: slotNum }
       });
       try {
@@ -4716,40 +4886,29 @@ setTimeout(() => {
       } catch (_) {}
     }
 
+    // Slot 1 (_backupSlots[0]) to ZRZUT RĘCZNY - nadpisywany WYŁĄCZNIE po kliknięciu "Zrzut z tej chwili".
+    // Slot 2 (_backupSlots[1]) aktualizuje się co 10 zmian.
+    // Slot 3 (_backupSlots[2]) aktualizuje się co 30 zmian.
     function rotateBackupsIfNeeded(force = false) {
       if (!force) _backupChangeCounter += 1;
       const currentSnap = createBackupSnapshotObj(force ? 'manual-rotation' : 'auto');
-      if (!_backupSlots[0] || !_backupSlots[0].data) {
-        _backupSlots[0] = currentSnap;
-        saveBackupStateLocal();
-        return;
-      }
+
       const hitSlot2 = _backupChangeCounter > 0 && (_backupChangeCounter % BACKUP_SLOT2_EVERY_N_CHANGES === 0);
       const hitSlot3 = _backupChangeCounter > 0 && (_backupChangeCounter % BACKUP_SLOT3_EVERY_N_CHANGES === 0);
-      const shouldRotate = force || hitSlot2 || hitSlot3;
+      const shouldRotateAuto = force || hitSlot2 || hitSlot3;
 
-      if (shouldRotate) {
-        if (force || hitSlot3) _backupSlots[2] = _backupSlots[1] || _backupSlots[0];
-        if (force || hitSlot2) _backupSlots[1] = _backupSlots[0];
-        _backupSlots[0] = currentSnap;
+      if (shouldRotateAuto) {
+        if (force || hitSlot3) _backupSlots[2] = _backupSlots[1] || currentSnap;
+        if (force || hitSlot2) _backupSlots[1] = currentSnap;
         saveBackupStateLocal();
 
         if (DRIVE_SYNC_TOKEN) {
-          pushBackupSlotToDrive(1, _backupSlots[0]);
-          if (_backupSlots[1]?.data) pushBackupSlotToDrive(2, _backupSlots[1]);
-          if (_backupSlots[2]?.data) pushBackupSlotToDrive(3, _backupSlots[2]);
+          if ((force || hitSlot2) && _backupSlots[1]?.data) pushBackupSlotToDrive(2, _backupSlots[1]);
+          if ((force || hitSlot3) && _backupSlots[2]?.data) pushBackupSlotToDrive(3, _backupSlots[2]);
         }
-        if (force) showToast('Wykonano rotację 3 backupów w TRASY_PROJEKT!');
-        else showToast(`Auto-backup (#${_backupChangeCounter}): zaktualizowano kopie na Drive.`);
+        if (force) showToast('Wykonano ręczną rotację kopii -10 i -30 (zrzut ręczny zachowany)!');
+        else showToast(`Auto-backup (#${_backupChangeCounter}): zaktualizowano kopie automatyczne na Drive.`);
       } else {
-        _backupSlots[0] = {
-          ..._backupSlots[0],
-          savedAt: currentSnap.savedAt,
-          changeCounter: currentSnap.changeCounter,
-          routesCount: currentSnap.routesCount,
-          totalKm: currentSnap.totalKm,
-          data: currentSnap.data
-        };
         saveBackupStateLocal();
       }
     }
@@ -4757,21 +4916,15 @@ setTimeout(() => {
     function takeSnapshotBackupNow() {
       if (!isEditMode) return;
       const snap = createBackupSnapshotObj('snapshot');
-      if (_backupSlots[0] && _backupSlots[0].data) {
-        _backupSlots[2] = _backupSlots[1] || _backupSlots[2] || null;
-        _backupSlots[1] = _backupSlots[0];
-      }
       _backupSlots[0] = snap;
       saveBackupStateLocal();
 
       if (DRIVE_SYNC_TOKEN) {
         pushBackupSlotToDrive(1, _backupSlots[0]);
-        if (_backupSlots[1]?.data) pushBackupSlotToDrive(2, _backupSlots[1]);
-        if (_backupSlots[2]?.data) pushBackupSlotToDrive(3, _backupSlots[2]);
       }
       scheduleDrivePush();
       openBackupsModal();
-      showToast('Zrobiono zrzut backupu z aktualnej chwili!');
+      showToast('Zapisano zrzut ręczny z tej chwili! Pozostanie on bez zmian do kolejnego kliknięcia.');
     }
 
     function formatBackupTime(ts) {
@@ -4796,12 +4949,12 @@ setTimeout(() => {
       const snapCounter = Number(snap.changeCounter);
       if (!isNaN(snapCounter) && _backupChangeCounter >= snapCounter) {
         const delta = _backupChangeCounter - snapCounter;
-        if (delta === 0) return '0 zmian temu (aktualny stan)';
+        if (delta === 0) return '0 zmian temu';
         return `${delta} ${delta === 1 ? 'zmianę' : (delta < 5 ? 'zmiany' : 'zmian')} temu`;
       }
-      if (idx === 0) return 'aktualny';
-      if (idx === 1) return 'ok. 10 zmian temu';
-      return 'ok. 30 zmian temu';
+      if (idx === 0) return 'zrzut ręczny';
+      if (idx === 1) return 'co 10 zmian';
+      return 'co 30 zmian';
     }
 
     function openBackupsModal() {
@@ -4815,19 +4968,20 @@ setTimeout(() => {
       const mod30 = _backupChangeCounter % BACKUP_SLOT3_EVERY_N_CHANGES;
       const left30 = mod30 === 0 ? BACKUP_SLOT3_EVERY_N_CHANGES : (BACKUP_SLOT3_EVERY_N_CHANGES - mod30);
 
-      if (infoEl) infoEl.textContent = `Wykonano zmian: ${_backupChangeCounter} • Do kopii -10: ${left10} • Do kopii -30: ${left30}`;
+      if (infoEl) infoEl.textContent = `Użytkownik: ${CURRENT_USER} • Wykonano zmian: ${_backupChangeCounter} • Do kopii -10: ${left10} • Do kopii -30: ${left30}`;
 
-      const latest = _backupSlots[0];
+      const manualSnap = _backupSlots[0];
       if (lastSummaryEl) {
-        lastSummaryEl.textContent = latest && latest.savedAt
-          ? `Ostatnia kopia: ${formatBackupTime(latest.savedAt)} (${formatRelativeTime(latest.savedAt)} • ${formatVersionsAgo(latest, 0)})`
-          : 'Ostatnia kopia: brak zapisu';
+        lastSummaryEl.textContent = manualSnap && manualSnap.savedAt
+          ? `Ostatni zrzut ręczny: ${formatBackupTime(manualSnap.savedAt)} (${formatRelativeTime(manualSnap.savedAt)} • ${formatVersionsAgo(manualSnap, 0)})`
+          : 'Ostatni zrzut ręczny: brak — kliknij „Zrzut z tej chwili”';
       }
 
+      const prefix = getUserBackupPrefix();
       const labels = [
-        { slot: 1, title: '1. Aktualny zrzut', desc: 'moje-trasy-backup-1.json', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-        { slot: 2, title: '2. Kopia -10 zmian', desc: 'moje-trasy-backup-2.json', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
-        { slot: 3, title: '3. Kopia -30 zmian', desc: 'moje-trasy-backup-3.json', badge: 'bg-zinc-100 text-zinc-800 border-zinc-300' }
+        { slot: 1, title: '1. Zrzut ręczny', desc: `${prefix}1.json`, badge: 'bg-sky-50 text-sky-800 border-sky-200' },
+        { slot: 2, title: '2. Kopia -10 zmian', desc: `${prefix}2.json`, badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+        { slot: 3, title: '3. Kopia -30 zmian', desc: `${prefix}3.json`, badge: 'bg-zinc-100 text-zinc-800 border-zinc-300' }
       ];
 
       if (listEl) {
@@ -4838,12 +4992,12 @@ setTimeout(() => {
               <div class="p-3 bg-zinc-50 border border-dashed border-zinc-300 rounded-xl opacity-75">
                 <div class="font-bold text-zinc-700">${meta.title}</div>
                 <div class="text-[10px] text-zinc-500">${meta.desc}</div>
-                <div class="text-[10px] text-zinc-400 mt-1">Pusty slot — zapełni się automatycznie lub po kliknięciu „Zrzut z tej chwili”.</div>
+                <div class="text-[10px] text-zinc-400 mt-1">${idx === 0 ? 'Pusty slot — kliknij „Zrzut z tej chwili”, aby zachować bieżący stan.' : 'Pusty slot — zapełni się automatycznie.'}</div>
               </div>
             `;
           }
           const canRestore = !!snap.data;
-          const typeLabel = snap.snapshotType === 'snapshot' ? '📸 Zrzut ręczny' : '⚙️ Auto / rotacja';
+          const typeLabel = idx === 0 ? '📸 Zrzut ręczny (stały)' : '⚙️ Auto / rotacja';
           return `
             <div class="p-3 bg-zinc-50 border border-zinc-200 rounded-xl flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -4887,18 +5041,19 @@ setTimeout(() => {
     }
 
     function sanitizeBackupsForDrive(slots) {
+      const prefix = getUserBackupPrefix();
       if (!Array.isArray(slots)) return [null, null, null];
       return [0, 1, 2].map(idx => {
         const s = slots[idx];
         if (!s) return null;
         return {
           slot: idx + 1,
-          fileName: `moje-trasy-backup-${idx + 1}.json`,
+          fileName: `${prefix}${idx + 1}.json`,
           savedAt: Number(s.savedAt || 0) || 0,
           changeCounter: Number(s.changeCounter || 0) || 0,
           routesCount: Number(s.routesCount ?? s.data?.routes?.length ?? 0) || 0,
           totalKm: Number(s.totalKm ?? 0) || 0,
-          snapshotType: s.snapshotType || 'rotation'
+          snapshotType: s.snapshotType || (idx === 0 ? 'snapshot' : 'rotation')
         };
       });
     }
@@ -5002,7 +5157,7 @@ setTimeout(() => {
 
     async function fetchDriveData() {
       if (!DRIVE_SYNC_TOKEN) throw new Error('Wymagane zalogowanie');
-      const baseUrl = `${DRIVE_SYNC_URL}?token=${encodeURIComponent(DRIVE_SYNC_TOKEN)}&_t=${Date.now()}`;
+      const baseUrl = `${DRIVE_SYNC_URL}?user=${encodeURIComponent(CURRENT_USER)}&token=${encodeURIComponent(DRIVE_SYNC_TOKEN)}&_t=${Date.now()}`;
       try {
         const resp = await fetch(baseUrl, { method: 'GET', cache: 'no-store' });
         if (resp.ok) return await resp.json();
@@ -5015,7 +5170,7 @@ setTimeout(() => {
       _driveIsSyncing = true;
       setDriveStatus('zapisywanie na Drive...', 'busy');
       const payload = buildDrivePayload();
-      const bodyStr = JSON.stringify({ token: DRIVE_SYNC_TOKEN, data: payload });
+      const bodyStr = JSON.stringify({ user: CURRENT_USER, token: DRIVE_SYNC_TOKEN, data: payload });
       try {
         let saved = false;
         try {
@@ -5070,7 +5225,7 @@ setTimeout(() => {
             safeStorage.removeItem(DRIVE_PENDING_KEY);
             map._initialFitDone = false;
             await renderAll();
-            if (showFeedback) showToast('Załadowano najnowszą wersję z TRASY_PROJEKT!');
+            if (showFeedback) showToast(`Załadowano najnowszą wersję dla konta ${CURRENT_USER}!`);
           } else if (pendingLocal) {
             _driveIsSyncing = false;
             await pushToDrive();
@@ -5128,12 +5283,22 @@ setTimeout(() => {
     async function initAuthAndBoot() {
       initTheme();
       initUiSize();
+      let savedUser = '';
       let savedPwd = '';
-      try { savedPwd = window.sessionStorage.getItem(AUTH_SESSION_KEY) || ''; } catch (_) {}
-      if (!savedPwd) savedPwd = safeStorage.getItem(AUTH_SESSION_KEY) || '';
-      if (savedPwd) {
+      try {
+        savedUser = window.sessionStorage.getItem(AUTH_USER_KEY) || '';
+        savedPwd = window.sessionStorage.getItem(AUTH_SESSION_KEY) || '';
+      } catch (_) {}
+      if (!savedPwd) {
+        savedUser = safeStorage.getItem(AUTH_USER_KEY) || 'MW';
+        savedPwd = safeStorage.getItem(AUTH_SESSION_KEY) || '';
+      }
+      if (!savedUser) savedUser = 'MW';
+      if (savedPwd && USER_ACCOUNTS[savedUser]) {
         const digest = await sha256Hex(savedPwd);
-        if (digest === AUTH_PASSWORD_HASH_SHA256) {
+        if (digest === USER_ACCOUNTS[savedUser].passwordHash) {
+          applyUserStorageKeys(savedUser);
+          loadUserBackupState();
           DRIVE_SYNC_TOKEN = savedPwd;
           unlockGateUi();
           bootApp();
@@ -5303,6 +5468,269 @@ setTimeout(() => {
     }
 
     initPwaSupport();
+
+    // === CHRONOLOGICZNA LISTA PUNKTÓW (TRASY GŁÓWNE + PODTRASY) ===
+    function collectAllPointsChronological(includeHidden = false) {
+      const items = [];
+      routes.forEach(r => {
+        const folder = folders.find(f => f.id === r.folderId);
+        const isRouteVisible = (folder ? folder.visible !== false : true) && r.visible !== false;
+        if (!includeHidden && !isRouteVisible) return;
+
+        (r.waypoints || []).forEach((wp, wpIdx) => {
+          const cat = CATEGORIES[wp.category] || CATEGORIES.marker;
+          items.push({
+            routeId: r.id,
+            routeName: r.name,
+            routeColor: r.color,
+            folderName: folder ? folder.name : '',
+            isSubTrip: false,
+            subTripName: '',
+            name: getWaypointDisplayName(wp),
+            rawName: wp.name || '',
+            country: wp.country || extractCountry(wp.name) || '—',
+            date: wp.date || wp.hotelCheckIn || '',
+            categoryIcon: cat.icon,
+            categoryLabel: cat.label,
+            note: wp.note || '',
+            lat: wp.lat,
+            lng: wp.lng,
+            hidden: !isRouteVisible
+          });
+
+          (wp.subTrips || []).forEach(st => {
+            if (!includeHidden && st.visible === false) return;
+            const mids = (st.waypoints || []).filter(sw => !sw.isHotelAnchor);
+            mids.forEach(sw => {
+              const scat = CATEGORIES[sw.category] || CATEGORIES.viewpoint;
+              items.push({
+                routeId: r.id,
+                routeName: r.name,
+                routeColor: r.color,
+                folderName: folder ? folder.name : '',
+                isSubTrip: true,
+                subTripName: st.name || 'Podtrasa',
+                name: getWaypointDisplayName(sw),
+                rawName: sw.name || '',
+                country: sw.country || extractCountry(sw.name) || '—',
+                date: sw.date || st.date || wp.hotelCheckIn || wp.date || '',
+                categoryIcon: scat.icon,
+                categoryLabel: scat.label,
+                note: sw.note || '',
+                lat: sw.lat,
+                lng: sw.lng,
+                hidden: !isRouteVisible || st.visible === false
+              });
+            });
+          });
+        });
+      });
+
+      items.sort((a, b) => {
+        const da = a.date || '9999-99-99';
+        const db = b.date || '9999-99-99';
+        if (da !== db) return da.localeCompare(db);
+        return a.name.localeCompare(b.name, 'pl');
+      });
+      return items;
+    }
+
+    function openPointsModal() {
+      const modal = document.getElementById('points-modal');
+      if (!modal) return;
+      const searchEl = document.getElementById('points-modal-search');
+      if (searchEl) searchEl.value = '';
+      renderPointsModalBody();
+      modal.classList.remove('hidden');
+    }
+
+    function closePointsModal() {
+      const modal = document.getElementById('points-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function focusMapOnPoint(lat, lng, routeId) {
+      closePointsModal();
+      const r = routes.find(x => x.id === routeId);
+      if (r) {
+        const f = folders.find(x => x.id === r.folderId);
+        if (f) f.visible = true;
+        r.visible = true;
+        saveToStorage();
+        renderAll();
+      }
+      if (window.innerWidth < 768) {
+        _mobileMapInitialCentered = true;
+        setMobileTab('map');
+        setTimeout(() => { map.setView([lat, lng], Math.max(map.getZoom(), 11)); }, 120);
+      } else {
+        map.setView([lat, lng], Math.max(map.getZoom(), 11));
+      }
+    }
+
+    function renderPointsModalBody() {
+      const body = document.getElementById('points-modal-body');
+      const countEl = document.getElementById('points-modal-count');
+      const query = (document.getElementById('points-modal-search')?.value || '').trim().toLowerCase();
+      const includeHidden = !!document.getElementById('points-modal-include-hidden')?.checked;
+
+      let items = collectAllPointsChronological(includeHidden);
+      if (query) {
+        items = items.filter(it =>
+          it.name.toLowerCase().includes(query) ||
+          it.rawName.toLowerCase().includes(query) ||
+          it.routeName.toLowerCase().includes(query) ||
+          it.subTripName.toLowerCase().includes(query) ||
+          it.country.toLowerCase().includes(query) ||
+          it.date.toLowerCase().includes(query) ||
+          it.categoryLabel.toLowerCase().includes(query)
+        );
+      }
+
+      if (countEl) countEl.textContent = `Łącznie punktów: ${items.length}`;
+      if (!body) return;
+
+      if (items.length === 0) {
+        body.innerHTML = `<div class="text-xs text-zinc-400 text-center py-8">Brak punktów spełniających kryteria.</div>`;
+        return;
+      }
+
+      body.innerHTML = items.map((it, i) => `
+        <div onclick="focusMapOnPoint(${Number(it.lat)}, ${Number(it.lng)}, '${escapeHtml(it.routeId)}')" class="p-2.5 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 rounded-xl flex items-start justify-between gap-2.5 cursor-pointer transition ${it.hidden ? 'opacity-65' : ''}">
+          <div class="flex items-start gap-2 min-w-0 flex-1">
+            <span class="w-6 h-6 rounded-full text-white flex items-center justify-center text-xs shrink-0 mt-0.5" style="background:${escapeHtml(it.routeColor)}">${it.categoryIcon}</span>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-zinc-900 full-wrap-text">${i + 1}. ${escapeHtml(it.name)}</div>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[10.5px] text-zinc-600">
+                <span>🛣️ <strong>${escapeHtml(it.routeName)}</strong>${it.isSubTrip ? ` <span class="text-sky-700">(Podtrasa: ${escapeHtml(it.subTripName)})</span>` : ''}</span>
+                <span>🌍 ${escapeHtml(it.country)}</span>
+                <span class="text-zinc-500">${escapeHtml(it.categoryLabel)}</span>
+              </div>
+              ${it.note ? `<div class="text-[10px] text-zinc-500 italic mt-0.5 full-wrap-text">${escapeHtml(it.note)}</div>` : ''}
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="inline-block px-2 py-0.5 rounded bg-white border border-zinc-200 text-[10.5px] font-semibold text-zinc-800">${it.date ? escapeHtml(it.date) : 'Brak daty'}</span>
+            ${it.folderName ? `<div class="text-[9.5px] text-zinc-400 mt-0.5">${escapeHtml(it.folderName)}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // === DRAG & DROP: PUNKTY W EDYTORZE TRASY ORAZ TRASY W OBRĘBIE FOLDERU ===
+    let _dndDraftWpFromIdx = null;
+    let _dndRouteFromId = null;
+    let _dndRouteFolderId = null;
+
+    function clearDndClasses() {
+      document.querySelectorAll('.dnd-dragging, .dnd-drop-before, .dnd-drop-after').forEach(el => {
+        el.classList.remove('dnd-dragging', 'dnd-drop-before', 'dnd-drop-after');
+      });
+    }
+
+    // Punkty w edytorze trasy
+    function onDraftWpDragStart(e, idx) {
+      _dndDraftWpFromIdx = idx;
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', String(idx)); } catch (_) {}
+      e.currentTarget.classList.add('dnd-dragging');
+    }
+
+    function onDraftWpDragOver(e, idx) {
+      if (_dndDraftWpFromIdx === null || _dndDraftWpFromIdx === idx) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const rect = e.currentTarget.getBoundingClientRect();
+      const before = (e.clientY - rect.top) < (rect.height / 2);
+      e.currentTarget.classList.toggle('dnd-drop-before', before);
+      e.currentTarget.classList.toggle('dnd-drop-after', !before);
+    }
+
+    function onDraftWpDragLeave(e) {
+      e.currentTarget.classList.remove('dnd-drop-before', 'dnd-drop-after');
+    }
+
+    function onDraftWpDrop(e, targetIdx) {
+      e.preventDefault();
+      const fromIdx = _dndDraftWpFromIdx;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const insertBefore = (e.clientY - rect.top) < (rect.height / 2);
+      clearDndClasses();
+      _dndDraftWpFromIdx = null;
+      if (fromIdx === null || fromIdx === targetIdx) return;
+
+      const moved = draftWaypoints.splice(fromIdx, 1)[0];
+      let insertIdx = targetIdx;
+      if (fromIdx < targetIdx) insertIdx -= 1;
+      if (!insertBefore) insertIdx += 1;
+      insertIdx = Math.max(0, Math.min(draftWaypoints.length, insertIdx));
+      draftWaypoints.splice(insertIdx, 0, moved);
+
+      renderDraftWaypoints();
+      showToast('Zmieniono kolejność punktów. Kliknij „Zapisz trasę”, aby przeliczyć trasę.');
+    }
+
+    function onDraftWpDragEnd() {
+      _dndDraftWpFromIdx = null;
+      clearDndClasses();
+    }
+
+    // Trasy w obrębie folderu
+    function onRouteDragStart(e, routeId, folderId) {
+      if (!isEditMode) { e.preventDefault(); return; }
+      _dndRouteFromId = routeId;
+      _dndRouteFolderId = folderId;
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', routeId); } catch (_) {}
+      e.currentTarget.classList.add('dnd-dragging');
+    }
+
+    function onRouteDragOver(e, routeId, folderId) {
+      if (!isEditMode || !_dndRouteFromId || _dndRouteFolderId !== folderId || _dndRouteFromId === routeId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const rect = e.currentTarget.getBoundingClientRect();
+      const before = (e.clientY - rect.top) < (rect.height / 2);
+      e.currentTarget.classList.toggle('dnd-drop-before', before);
+      e.currentTarget.classList.toggle('dnd-drop-after', !before);
+    }
+
+    function onRouteDragLeave(e) {
+      e.currentTarget.classList.remove('dnd-drop-before', 'dnd-drop-after');
+    }
+
+    function onRouteDrop(e, targetRouteId, folderId) {
+      e.preventDefault();
+      const fromId = _dndRouteFromId;
+      const fromFolder = _dndRouteFolderId;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const insertBefore = (e.clientY - rect.top) < (rect.height / 2);
+      clearDndClasses();
+      _dndRouteFromId = null;
+      _dndRouteFolderId = null;
+      if (!isEditMode || !fromId || fromFolder !== folderId || fromId === targetRouteId) return;
+
+      const fromIdx = routes.findIndex(r => r.id === fromId);
+      const targetIdx = routes.findIndex(r => r.id === targetRouteId);
+      if (fromIdx === -1 || targetIdx === -1) return;
+
+      pushHistorySnapshot();
+      const [moved] = routes.splice(fromIdx, 1);
+      let insertIdx = targetIdx;
+      if (fromIdx < targetIdx) insertIdx -= 1;
+      if (!insertBefore) insertIdx += 1;
+      insertIdx = Math.max(0, Math.min(routes.length, insertIdx));
+      routes.splice(insertIdx, 0, moved);
+      saveToStorage();
+      renderAll();
+      showToast('Zmieniono kolejność tras w folderze.');
+    }
+
+    function onRouteDragEnd() {
+      _dndRouteFromId = null;
+      _dndRouteFolderId = null;
+      clearDndClasses();
+    }
   </script>
 </body>
 </html>
