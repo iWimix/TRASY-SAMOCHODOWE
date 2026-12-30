@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.32.1)</title>
+  <title>TRASY SAMOCHODOWE - mapa wyjazdowa (v0.32.2)</title>
   <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -528,6 +528,42 @@ html.large-ui {
     html.dark-theme .dnd-drop-after {
       box-shadow: inset 0 -3px 0 0 #38bdf8 !important;
     }
+
+    .leaflet-control-custom-btn {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      font-size: 14px;
+      line-height: 1;
+      background: #fff;
+      color: #18181b;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .leaflet-control-custom-btn:hover {
+      background: #f4f4f5;
+    }
+    .leaflet-control-custom-btn.is-active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .leaflet-control-custom-btn.is-active:hover {
+      background: #0369a1;
+    }
+    html.dark-theme .leaflet-control-custom-btn {
+      background-color: #18181b !important;
+      color: #f4f4f5 !important;
+      border-color: #3f3f46 !important;
+    }
+    html.dark-theme .leaflet-control-custom-btn:hover {
+      background-color: #27272a !important;
+    }
+    html.dark-theme .leaflet-control-custom-btn.is-active {
+      background-color: #0284c7 !important;
+      color: #ffffff !important;
+    }
   </style>
 </head>
 <body class="bg-zinc-100 text-zinc-800 overflow-hidden flex flex-col md:flex-row h-dvh view-only">
@@ -571,7 +607,7 @@ html.large-ui {
           <div class="flex items-start justify-between gap-3 border-b-2 border-zinc-900 pb-2 shrink-0">
             <div class="min-w-0">
               <div id="pdf-report-title-display" class="text-base font-extrabold tracking-tight text-zinc-900 full-wrap-text">TRASY SAMOCHODOWE - RAPORT PODSUMOWUJĄCY</div>
-              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.32.1)</div>
+              <div id="pdf-report-subtitle" class="text-[10px] text-zinc-500 mt-0.5">Podsumowanie aktywnych tras z mapy wyjazdowej (v0.32.2)</div>
             </div>
             <div class="text-right text-[9.5px] text-zinc-600 shrink-0">
               <div><strong>Wygenerowano:</strong> <span id="pdf-generated-at"></span></div>
@@ -690,11 +726,11 @@ html.large-ui {
       <form id="auth-form" onsubmit="submitAuthLogin(event)" class="p-5 space-y-3 text-xs">
         <div>
           <label for="auth-username-input" class="block font-semibold text-zinc-700 mb-1">Użytkownik</label>
-          <input type="text" id="auth-username-input" autocomplete="username" placeholder="np. MW lub guest" value="MW" class="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" required />
+          <input type="text" id="auth-username-input" autocomplete="username" placeholder="Nazwa użytkownika" class="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" required />
         </div>
         <div>
           <label for="auth-password-input" class="block font-semibold text-zinc-700 mb-1">Hasło dostępu</label>
-          <input type="password" id="auth-password-input" autocomplete="current-password" placeholder="Wpisz hasło..." class="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" required />
+          <input type="password" id="auth-password-input" autocomplete="current-password" placeholder="Hasło" class="w-full px-3 py-2.5 border border-zinc-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-zinc-500" required />
         </div>
         <p id="auth-error" class="hidden text-rose-700 font-medium bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
           Nieprawidłowa nazwa użytkownika lub hasło. Spróbuj ponownie.
@@ -818,7 +854,6 @@ html.large-ui {
     <div id="view-editor" class="hidden flex flex-col bg-white w-full shrink-0">
       <div class="px-4 py-2.5 bg-zinc-100 border-b border-zinc-200 flex items-center justify-between shrink-0">
         <span id="editor-title" class="text-xs font-bold uppercase tracking-wider text-zinc-800">Edycja trasy</span>
-        <button onclick="cancelEditor()" class="text-xs text-zinc-500 hover:text-zinc-900 font-medium py-1 px-2 rounded hover:bg-zinc-200/70 transition cursor-pointer">✕ Anuluj</button>
       </div>
 
       <div class="p-3.5 space-y-3.5 custom-scrollbar w-full min-w-0">
@@ -884,7 +919,10 @@ html.large-ui {
 
       <div class="sticky bottom-0 z-10 p-3 bg-zinc-50 border-t border-zinc-200 flex items-center justify-between gap-2 shrink-0 w-full shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
         <span id="routing-status" class="text-xs text-zinc-500 truncate min-w-0"></span>
-        <button onclick="saveRoute()" id="btn-save-route" class="px-4 py-2.5 md:py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer shrink-0">💾 Zapisz trasę</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="cancelEditor()" id="btn-cancel-route" class="px-4 py-2.5 md:py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer shrink-0">✕ Anuluj</button>
+          <button onclick="saveRoute()" id="btn-save-route" class="px-4 py-2.5 md:py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-xs transition cursor-pointer shrink-0">💾 Zapisz trasę</button>
+        </div>
       </div>
     </div>
   </aside>
@@ -2117,7 +2155,7 @@ setTimeout(() => {
       const subEl = document.getElementById('site-subtitle-display');
       if (titleEl) titleEl.textContent = FIXED_SITE_TITLE;
       if (subEl) subEl.textContent = FIXED_SITE_SUBTITLE;
-      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.32.1)`;
+      document.title = `${FIXED_SITE_TITLE} - mapa wyjazdowa (v0.32.2)`;
     }
 
     function showToast(msg) {
@@ -2481,14 +2519,79 @@ setTimeout(() => {
       const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
       return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
     }
-
-
-    // === CLUSTER & SPIDERFY ENGINE (v0.32.1) ===
     let _allRenderedPoints = [];
     const _clusterLayerGroup = L.layerGroup().addTo(map);
     const _spiderfyLayerGroup = L.layerGroup().addTo(map);
     let _activeSpiderfyKey = null;
+    let _clusteringEnabled = true;
     const CLUSTER_PIXEL_RADIUS = 38;
+
+    function fitAllVisibleRoutes() {
+      const activeRoutes = routes.filter(r => isFolderVisible(r.folderId) && r.visible);
+      const pts = [];
+      activeRoutes.forEach(r => {
+        if (Array.isArray(r.geometry) && r.geometry.length > 1) pts.push(...r.geometry);
+        else (r.waypoints || []).forEach(w => pts.push([w.lat, w.lng]));
+        (r.waypoints || []).forEach(w => {
+          (w.subTrips || []).forEach(st => {
+            if (st.visible !== false && Array.isArray(st.geometry) && st.geometry.length > 1) pts.push(...st.geometry);
+          });
+        });
+      });
+      if (pts.length > 0) {
+        map.fitBounds(pts, { padding: [40, 40] });
+      } else {
+        map.setView(ZABRZE_COORDS, window.innerWidth < 768 ? ZABRZE_ZOOM : 5);
+      }
+    }
+
+    function toggleClusteringMode() {
+      _clusteringEnabled = !_clusteringEnabled;
+      clearSpiderfy();
+      renderClusters();
+      const btn = document.getElementById('map-btn-toggle-cluster');
+      if (btn) {
+        btn.classList.toggle('is-active', _clusteringEnabled);
+        btn.title = _clusteringEnabled
+          ? 'Wyłącz sumowanie punktów (pokaż wszystkie ikony osobno)'
+          : 'Włącz sumowanie punktów w klastry';
+      }
+      showToast(_clusteringEnabled ? 'Włączono sumowanie punktów.' : 'Wyłączono sumowanie punktów — wszystkie ikony widoczne osobno.');
+    }
+
+    const MapExtrasControl = L.Control.extend({
+      options: { position: 'topleft' },
+      onAdd: function() {
+        const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        const fitBtn = L.DomUtil.create('a', 'leaflet-control-custom-btn', container);
+        fitBtn.href = '#';
+        fitBtn.innerHTML = '⤢';
+        fitBtn.title = 'Widok domyślny (pokaż wszystkie widoczne trasy)';
+        fitBtn.setAttribute('role', 'button');
+        fitBtn.setAttribute('aria-label', 'Widok domyślny');
+        L.DomEvent.disableClickPropagation(fitBtn);
+        L.DomEvent.on(fitBtn, 'click', function(e) {
+          L.DomEvent.preventDefault(e);
+          fitAllVisibleRoutes();
+        });
+
+        const clusterBtn = L.DomUtil.create('a', 'leaflet-control-custom-btn is-active', container);
+        clusterBtn.id = 'map-btn-toggle-cluster';
+        clusterBtn.href = '#';
+        clusterBtn.innerHTML = '⊕';
+        clusterBtn.title = 'Wyłącz sumowanie punktów (pokaż wszystkie ikony osobno)';
+        clusterBtn.setAttribute('role', 'button');
+        clusterBtn.setAttribute('aria-label', 'Przełącz sumowanie punktów');
+        L.DomEvent.disableClickPropagation(clusterBtn);
+        L.DomEvent.on(clusterBtn, 'click', function(e) {
+          L.DomEvent.preventDefault(e);
+          toggleClusteringMode();
+        });
+
+        return container;
+      }
+    });
+    new MapExtrasControl().addTo(map);
 
     function clearSpiderfy() {
       _activeSpiderfyKey = null;
@@ -2565,6 +2668,21 @@ setTimeout(() => {
     function renderClusters() {
       _clusterLayerGroup.clearLayers();
       if (!_allRenderedPoints.length) return;
+
+      if (!_clusteringEnabled) {
+        _allRenderedPoints.forEach(item => {
+          const dim = item.isSub ? 24 : (item.isBig ? 34 : 24);
+          const cls = item.isSub ? 'subtrip-marker' : (item.isBig ? 'wp-marker-big' : 'wp-marker-small');
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="${cls}" style="background:${item.color}; width:${dim}px; height:${dim}px;">${item.iconChar}</div>`,
+            iconSize: [dim, dim],
+            iconAnchor: [dim / 2, dim / 2]
+          });
+          L.marker([item.lat, item.lng], { icon }).bindPopup(item.popupHtml).addTo(_clusterLayerGroup);
+        });
+        return;
+      }
 
       const zoom = map.getZoom();
       const clusters = [];
@@ -3172,7 +3290,6 @@ setTimeout(() => {
         `;
       }).join('');
     }
-
 
     function onSubtripDateChange(newDate) {
       if (!newDate) return;
@@ -4717,9 +4834,6 @@ setTimeout(() => {
     }
 
     const DRIVE_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzYg6PsbrX5mkIURRwy1RIaHjXtc0VijUlkdx4e1juNYwU9XvTFlko6A6ulMF2dWsxacQ/exec';
-
-    // Konfiguracja użytkowników (hasła jako SHA-256) z osobnymi bazami i backupami.
-    // Aby dodać kolejnego użytkownika w przyszłości, dopisz tutaj nowy wpis i odpowiadający mu w skrypcie Google Apps Script.
     const USER_ACCOUNTS = {
       'MW': {
         passwordHash: '9d4dab58a8be0fe645bba235cbc32890a25e9f507aaefe7ffe76aebd34b655b6',
@@ -4788,7 +4902,7 @@ setTimeout(() => {
       const inp = document.getElementById('auth-password-input');
       const err = document.getElementById('auth-error');
       if (err) err.classList.add('hidden');
-      if (uInp) uInp.value = CURRENT_USER || 'MW';
+      if (uInp) uInp.value = '';
       if (inp) inp.value = '';
       if (gate) gate.classList.remove('hidden');
     }
@@ -4896,10 +5010,6 @@ setTimeout(() => {
         });
       } catch (_) {}
     }
-
-    // Slot 1 (_backupSlots[0]) to ZRZUT RĘCZNY - nadpisywany WYŁĄCZNIE po kliknięciu "Zrzut z tej chwili".
-    // Slot 2 (_backupSlots[1]) aktualizuje się co 10 zmian.
-    // Slot 3 (_backupSlots[2]) aktualizuje się co 30 zmian.
     function rotateBackupsIfNeeded(force = false) {
       if (!force) _backupChangeCounter += 1;
       const currentSnap = createBackupSnapshotObj(force ? 'manual-rotation' : 'auto');
@@ -5331,8 +5441,6 @@ setTimeout(() => {
       canvas.height = size;
       const ctx = canvas.getContext('2d');
       const s = size / 64;
-
-      // Background rounded rect
       const r = 14 * s;
       ctx.fillStyle = '#18181b';
       ctx.beginPath();
@@ -5347,8 +5455,6 @@ setTimeout(() => {
       ctx.quadraticCurveTo(0, 0, r, 0);
       ctx.closePath();
       ctx.fill();
-
-      // Map folded polygon
       ctx.fillStyle = 'rgba(113, 113, 122, 0.25)';
       ctx.strokeStyle = '#e4e4e7';
       ctx.lineWidth = 3 * s;
@@ -5365,8 +5471,6 @@ setTimeout(() => {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-
-      // Dashed fold lines
       ctx.save();
       ctx.strokeStyle = '#a1a1aa';
       ctx.lineWidth = 2.5 * s;
@@ -5378,8 +5482,6 @@ setTimeout(() => {
       ctx.lineTo(39 * s, 51 * s);
       ctx.stroke();
       ctx.restore();
-
-      // Pin stem
       ctx.strokeStyle = '#3b82f6';
       ctx.lineWidth = 2.5 * s;
       ctx.lineCap = 'round';
@@ -5387,8 +5489,6 @@ setTimeout(() => {
       ctx.moveTo(32 * s, 34 * s);
       ctx.lineTo(32 * s, 42 * s);
       ctx.stroke();
-
-      // Pin circle
       ctx.fillStyle = '#3b82f6';
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.5 * s;
@@ -5444,8 +5544,6 @@ setTimeout(() => {
     function initPwaSupport() {
       setupDynamicManifest();
 
-      // Wersja jednoplikowa (bez zewnętrznego sw.js) - rejestracja pominięta, aby nie wymagać zmian w Google Apps Script
-
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         _deferredPwaPrompt = e;
@@ -5479,16 +5577,15 @@ setTimeout(() => {
     }
 
     initPwaSupport();
-
-    // === CHRONOLOGICZNA LISTA PUNKTÓW (TRASY GŁÓWNE + PODTRASY) ===
     function collectAllPointsChronological(includeHidden = false) {
       const items = [];
+      let orderIdx = 0;
       routes.forEach(r => {
         const folder = folders.find(f => f.id === r.folderId);
         const isRouteVisible = (folder ? folder.visible !== false : true) && r.visible !== false;
         if (!includeHidden && !isRouteVisible) return;
 
-        (r.waypoints || []).forEach((wp, wpIdx) => {
+        (r.waypoints || []).forEach((wp) => {
           const cat = CATEGORIES[wp.category] || CATEGORIES.marker;
           items.push({
             routeId: r.id,
@@ -5497,6 +5594,7 @@ setTimeout(() => {
             folderName: folder ? folder.name : '',
             isSubTrip: false,
             subTripName: '',
+            orderIndex: orderIdx++,
             name: getWaypointDisplayName(wp),
             rawName: wp.name || '',
             country: wp.country || extractCountry(wp.name) || '—',
@@ -5521,6 +5619,7 @@ setTimeout(() => {
                 folderName: folder ? folder.name : '',
                 isSubTrip: true,
                 subTripName: st.name || 'Podtrasa',
+                orderIndex: orderIdx++,
                 name: getWaypointDisplayName(sw),
                 rawName: sw.name || '',
                 country: sw.country || extractCountry(sw.name) || '—',
@@ -5541,7 +5640,7 @@ setTimeout(() => {
         const da = a.date || '9999-99-99';
         const db = b.date || '9999-99-99';
         if (da !== db) return da.localeCompare(db);
-        return a.name.localeCompare(b.name, 'pl');
+        return a.orderIndex - b.orderIndex;
       });
       return items;
     }
@@ -5592,12 +5691,12 @@ setTimeout(() => {
           const da = a.date || '9999-99-99';
           const db = b.date || '9999-99-99';
           if (da !== db) return da.localeCompare(db);
-          return a.name.localeCompare(b.name, 'pl');
+          return a.orderIndex - b.orderIndex;
         } else if (sortMode === 'date-desc') {
           const da = a.date || '0000-00-00';
           const db = b.date || '0000-00-00';
           if (da !== db) return db.localeCompare(da);
-          return a.name.localeCompare(b.name, 'pl');
+          return b.orderIndex - a.orderIndex;
         } else if (sortMode === 'country-asc') {
           const ca = (a.country || '—').toLowerCase();
           const cb = (b.country || '—').toLowerCase();
@@ -5640,7 +5739,7 @@ setTimeout(() => {
           <div class="flex items-start gap-2 min-w-0 flex-1">
             <span class="w-6 h-6 rounded-full text-white flex items-center justify-center text-xs shrink-0 mt-0.5" style="background:${escapeHtml(it.routeColor)}">${it.categoryIcon}</span>
             <div class="min-w-0 flex-1">
-              <div class="font-bold text-zinc-900 full-wrap-text">${i + 1}. ${escapeHtml(it.name)}</div>
+              <div class="font-bold text-zinc-900 full-wrap-text">${escapeHtml(it.name)}</div>
               <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[10.5px] text-zinc-600">
                 <span>🛣️ <strong>${escapeHtml(it.routeName)}</strong>${it.isSubTrip ? ` <span class="text-sky-700">(Podtrasa: ${escapeHtml(it.subTripName)})</span>` : ''}</span>
                 <span>🌍 ${escapeHtml(it.country)}</span>
@@ -5656,8 +5755,6 @@ setTimeout(() => {
         </div>
       `).join('');
     }
-
-    // === DRAG & DROP: PUNKTY W EDYTORZE TRASY ORAZ TRASY W OBRĘBIE FOLDERU ===
     let _dndDraftWpFromIdx = null;
     let _dndRouteFromId = null;
     let _dndRouteFolderId = null;
@@ -5667,8 +5764,6 @@ setTimeout(() => {
         el.classList.remove('dnd-dragging', 'dnd-drop-before', 'dnd-drop-after');
       });
     }
-
-    // Punkty w edytorze trasy
     function onDraftWpDragStart(e, idx) {
       _dndDraftWpFromIdx = idx;
       e.dataTransfer.effectAllowed = 'move';
@@ -5714,8 +5809,6 @@ setTimeout(() => {
       _dndDraftWpFromIdx = null;
       clearDndClasses();
     }
-
-    // Trasy w obrębie folderu
     function onRouteDragStart(e, routeId, folderId) {
       if (!isEditMode) { e.preventDefault(); return; }
       _dndRouteFromId = routeId;
